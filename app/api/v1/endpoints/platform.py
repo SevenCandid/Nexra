@@ -146,22 +146,41 @@ async def list_all_organizations(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(deps.require_permission("manage_platform")),
     skip: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=200)
+    limit: int = Query(20, ge=1, le=200),
+    q: Optional[str] = Query(default=None)
 ):
-    """List all organizations with pagination."""
-    count_result = await db.execute(select(func.count(Organization.id)))
+    """List all organizations with pagination and effective SMS rate info."""
+    from app.services.billing_service import BillingService
+
+    base_filter = []
+    if q and q.strip():
+        pattern = f"%{q.strip()}%"
+        base_filter.append(Organization.name.ilike(pattern) | Organization.slug.ilike(pattern))
+
+    count_query = select(func.count(Organization.id))
+    if base_filter:
+        count_query = count_query.where(*base_filter)
+    count_result = await db.execute(count_query)
     total = count_result.scalar()
 
-    result = await db.execute(
+    org_query = (
         select(Organization)
         .options(selectinload(Organization.plan))
         .order_by(Organization.created_at.desc())
-        .offset(skip).limit(limit)
+        .offset(skip)
+        .limit(limit)
     )
-    
+    if base_filter:
+        org_query = org_query.where(*base_filter)
+    result = await db.execute(org_query)
+
+    payg_rate = float(await BillingService.get_payg_rate(db))
     orgs = result.scalars().all()
     items = []
     for org in orgs:
+        plan_rate = float(org.plan.sms_rate) if org.plan and org.plan.sms_rate is not None else payg_rate
+        custom_rate = float(org.custom_sms_rate) if org.custom_sms_rate is not None else None
+        effective_rate = custom_rate if custom_rate is not None else plan_rate
         items.append({
             "id": org.id,
             "name": org.name,
@@ -169,7 +188,10 @@ async def list_all_organizations(
             "is_active": org.is_active,
             "created_at": org.created_at,
             "plan_name": org.plan.name if org.plan else "N/A",
-            "plan_slug": org.plan.slug if org.plan else "payg"
+            "plan_slug": org.plan.slug if org.plan else "payg",
+            "plan_rate": plan_rate,
+            "custom_sms_rate": custom_rate,
+            "effective_sms_rate": effective_rate,
         })
         
     return {"items": items, "total": total}

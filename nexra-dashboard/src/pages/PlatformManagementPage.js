@@ -111,8 +111,77 @@ export const PlatformManagementPage = () => {
     const [planModal, setPlanModal] = useState({ open: false, org: null });
     const [selectedPlan, setSelectedPlan] = useState('');
     const [planLoading, setPlanLoading] = useState(false);
+    const [availablePlans, setAvailablePlans] = useState([]);
+
+    const [rateModal, setRateModal] = useState({ open: false, org: null });
+    const [customRateInput, setCustomRateInput] = useState('');
+    const [rateLoading, setRateLoading] = useState(false);
 
     const [confirmAction, setConfirmAction] = useState({ open: false, title: '', message: '', onConfirm: null });
+
+    const fetchAvailablePlans = async () => {
+        try {
+            const res = await apiClient.get('/billing/admin/plans');
+            setAvailablePlans(Array.isArray(res.data) ? res.data : []);
+        } catch (e) {
+            console.error('Failed to load plans:', e);
+        }
+    };
+
+    const openPlanModal = (org) => {
+        setPlanModal({ open: true, org });
+        setSelectedPlan(org.plan_slug || '');
+        fetchAvailablePlans();
+    };
+
+    const openRateModal = (org) => {
+        setRateModal({ open: true, org });
+        setCustomRateInput(
+            org.custom_sms_rate !== null && org.custom_sms_rate !== undefined
+                ? String(Number(org.custom_sms_rate).toFixed(4))
+                : String(Number(org.plan_rate || 0.08).toFixed(4))
+        );
+    };
+
+    const handleSaveCustomRate = async (e) => {
+        e.preventDefault();
+        if (!rateModal.org) return;
+        const val = parseFloat(customRateInput);
+        if (isNaN(val) || val <= 0 || val > 10) {
+            showToast('Enter a valid SMS rate between 0.0001 and 10.0000 GHS', 'error');
+            return;
+        }
+        setRateLoading(true);
+        try {
+            const res = await apiClient.put(`/billing/admin/organizations/${rateModal.org.id}/rate`, {
+                custom_sms_rate: val
+            });
+            showToast(res.data?.message || 'Custom SMS rate updated', 'success');
+            setRateModal({ open: false, org: null });
+            fetchData();
+        } catch (error) {
+            showToast(error.response?.data?.detail || 'Failed to update custom rate', 'error');
+        } finally {
+            setRateLoading(false);
+        }
+    };
+
+    const handleResetCustomRate = async () => {
+        if (!rateModal.org) return;
+        setRateLoading(true);
+        try {
+            const res = await apiClient.put(`/billing/admin/organizations/${rateModal.org.id}/rate`, {
+                custom_sms_rate: null
+            });
+            showToast(res.data?.message || 'Custom rate cleared', 'success');
+            setRateModal({ open: false, org: null });
+            fetchData();
+        } catch (error) {
+            showToast(error.response?.data?.detail || 'Failed to clear custom rate', 'error');
+        } finally {
+            setRateLoading(false);
+        }
+    };
 
     const handleAdjustBalance = async (e) => {
         e.preventDefault();
@@ -265,7 +334,15 @@ export const PlatformManagementPage = () => {
                                         ` : html`
                                             <td className="px-6 py-4">
                                                 <div className="flex flex-col gap-1">
-                                                    <span className="text-[10px] font-black uppercase text-primary-600 bg-primary-50 dark:bg-primary-900/30 px-2 py-0.5 rounded w-fit">${item.plan_slug || 'payg'}</span>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="text-[10px] font-black uppercase text-primary-600 bg-primary-50 dark:bg-primary-900/30 px-2 py-0.5 rounded w-fit">${item.plan_name || item.plan_slug || 'payg'}</span>
+                                                        ${item.custom_sms_rate !== null && item.custom_sms_rate !== undefined && html`
+                                                            <span className="text-[9px] font-black uppercase text-amber-700 bg-amber-100 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded">Custom</span>
+                                                        `}
+                                                    </div>
+                                                    <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">
+                                                        GH₵ ${Number(item.effective_sms_rate ?? item.plan_rate ?? 0.08).toFixed(4)} / SMS
+                                                    </span>
                                                     <span className="text-[10px] text-gray-400">${new Date(item.created_at).toLocaleDateString()}</span>
                                                 </div>
                                             </td>
@@ -303,7 +380,10 @@ export const PlatformManagementPage = () => {
                                                     <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-emerald-600 hover:bg-emerald-50" title="Give Credit" onClick=${() => setAdjustmentModal({ open: true, org: item })}>
                                                         <${Icon} name="plus-circle" size=${14} />
                                                     </${Button}>
-                                                    <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-primary-600 hover:bg-primary-50" title="Plan" onClick=${() => { setPlanModal({ open: true, org: item }); setSelectedPlan(item.plan_slug || ''); }}>
+                                                    <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-amber-600 hover:bg-amber-50" title="Set Custom SMS Rate" onClick=${() => openRateModal(item)}>
+                                                        <${Icon} name="sliders" size=${14} />
+                                                    </${Button}>
+                                                    <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-primary-600 hover:bg-primary-50" title="Plan" onClick=${() => openPlanModal(item)}>
                                                         <${Icon} name="credit-card" size=${14} />
                                                     </${Button}>
                                                 `}
@@ -355,8 +435,10 @@ export const PlatformManagementPage = () => {
                                         </div>
                                     ` : html`
                                         <div>
-                                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Plan</p>
-                                            <p className="text-xs font-black text-primary-600 mt-1 uppercase">${item.plan_slug || 'payg'}</p>
+                                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Plan & Rate</p>
+                                            <p className="text-xs font-black text-primary-600 mt-1 uppercase">
+                                                ${item.plan_name || item.plan_slug || 'payg'} · GH₵ ${Number(item.effective_sms_rate ?? item.plan_rate ?? 0.08).toFixed(4)}
+                                            </p>
                                         </div>
                                         <div>
                                             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Created</p>
@@ -375,7 +457,10 @@ export const PlatformManagementPage = () => {
                                         <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-emerald-600" onClick=${() => setAdjustmentModal({ open: true, org: item })}>
                                             <${Icon} name="plus-circle" size=${18} />
                                         </${Button}>
-                                        <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-primary-600" onClick=${() => { setPlanModal({ open: true, org: item }); setSelectedPlan(item.plan_slug || ''); }}>
+                                        <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-amber-600" title="Custom Rate" onClick=${() => openRateModal(item)}>
+                                            <${Icon} name="sliders" size=${18} />
+                                        </${Button}>
+                                        <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-primary-600" onClick=${() => openPlanModal(item)}>
                                             <${Icon} name="credit-card" size=${18} />
                                         </${Button}>
                                     `}
@@ -458,12 +543,25 @@ export const PlatformManagementPage = () => {
                         <label className="text-xs font-bold text-gray-500 uppercase tracking-widest px-1">Select New Plan</label>
                         <div className="grid grid-cols-1 gap-2">
                             ${[
-                                { id: '', name: 'No Plan / Cancel Plan', desc: 'Remove all subscription benefits' },
-                                { id: 'payg', name: 'Pay As You Go', desc: 'Standard usage-based pricing' },
-                                { id: 'starter', name: 'Starter Plan', desc: 'GHS 25 / Month - 357 Credits' },
-                                { id: 'enterprise', name: 'Enterprise Plan', desc: 'GHS 50 / Month - 833 Credits' }
+                                { id: '', name: 'No Plan / Cancel Plan', desc: 'Reset to Pay As You Go and move subscription balance' },
+                                ...(availablePlans.length > 0
+                                    ? availablePlans
+                                        .filter(p => p.is_active || p.slug === planModal.org?.plan_slug)
+                                        .map(p => ({
+                                            id: p.slug,
+                                            name: p.name,
+                                            desc: p.pricing_model === 'payg' && Number(p.monthly_price) === 0
+                                                ? `Pay-per-use · GH₵ ${Number(p.sms_rate).toFixed(4)} / SMS`
+                                                : `GH₵ ${Number(p.monthly_price).toFixed(2)} / mo · ${Number(p.estimated_sms || 0).toLocaleString()} SMS @ GH₵ ${Number(p.sms_rate).toFixed(4)}/SMS`
+                                        }))
+                                    : [
+                                        { id: 'payg', name: 'Pay As You Go', desc: 'Standard usage-based pricing' },
+                                        { id: 'starter', name: 'Starter', desc: 'Starter subscription plan' },
+                                        { id: 'pro', name: 'Pro', desc: 'Pro subscription plan' }
+                                    ])
                             ].map(p => html`
                                 <button
+                                    key=${p.id || 'cancel'}
                                     type="button"
                                     onClick=${() => setSelectedPlan(p.id)}
                                     className=${`flex flex-col items-start p-4 rounded-2xl border transition-all text-left ${selectedPlan === p.id ? 'bg-primary-50 border-primary-500 ring-1 ring-primary-500 dark:bg-primary-900/20' : 'bg-white dark:bg-midnight-900 border-gray-100 dark:border-midnight-800 hover:border-primary-200'}`}
@@ -485,6 +583,54 @@ export const PlatformManagementPage = () => {
                         </${Button}>
                     </div>
                 </form>
+            </${Modal}>
+
+            <${Modal}
+                isOpen=${rateModal.open}
+                onClose=${() => setRateModal({ open: false, org: null })}
+                title="Client Custom SMS Rate"
+            >
+                ${rateModal.org && html`
+                    <form onSubmit=${handleSaveCustomRate} className="space-y-4">
+                        <div className="p-4 bg-amber-50 dark:bg-amber-900/10 rounded-2xl border border-amber-100 dark:border-amber-900/20 space-y-1">
+                            <p className="text-sm font-bold text-gray-900 dark:text-white">${rateModal.org.name}</p>
+                            <p className="text-xs text-gray-500">
+                                Plan: <span className="font-bold uppercase">${rateModal.org.plan_name || rateModal.org.plan_slug}</span>
+                                · Plan Rate: <span className="font-bold">GH₵ ${Number(rateModal.org.plan_rate || 0.08).toFixed(4)} / SMS</span>
+                            </p>
+                        </div>
+
+                        <${Input}
+                            label="Custom Rate per SMS (GHS)"
+                            type="number"
+                            step="0.0001"
+                            min="0.0001"
+                            max="10"
+                            placeholder="e.g. 0.0400"
+                            value=${customRateInput}
+                            onChange=${(e) => setCustomRateInput(e.target.value)}
+                            required
+                        />
+
+                        ${parseFloat(customRateInput) > 0 && html`
+                            <p className="text-xs text-gray-500 px-1">
+                                At <strong>GH₵ ${parseFloat(customRateInput).toFixed(4)}/SMS</strong>, GH₵ 100.00 covers <strong>${Math.floor(100 / parseFloat(customRateInput)).toLocaleString()} SMS</strong>.
+                            </p>
+                        `}
+
+                        <div className="pt-3 flex flex-wrap gap-2">
+                            <${Button} type="button" variant="ghost" onClick=${() => setRateModal({ open: false, org: null })}>Cancel</${Button}>
+                            ${rateModal.org.custom_sms_rate !== null && rateModal.org.custom_sms_rate !== undefined && html`
+                                <${Button} type="button" variant="secondary" disabled=${rateLoading} onClick=${handleResetCustomRate}>
+                                    Reset to Plan Default
+                                </${Button}>
+                            `}
+                            <${Button} type="submit" variant="primary" className="flex-1" disabled=${rateLoading}>
+                                ${rateLoading ? 'Saving...' : 'Save Custom Rate'}
+                            </${Button}>
+                        </div>
+                    </form>
+                `}
             </${Modal}>
 
             <${ConfirmModal}

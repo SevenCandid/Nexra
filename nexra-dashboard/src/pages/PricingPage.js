@@ -12,53 +12,45 @@ import { ConfirmModal } from '../components/ui/ConfirmModal.js';
 
 const PAYSTACK_PUBLIC_KEY = 'pk_live_f2bc33d7eb129d525b3786314c8054415a262ad7';
 
-const PricingComparison = ({ userPlan, onBuyPlan, onTopup }) => {
+const buildPlanFeatures = (plan) => {
+    const f = plan.features || {};
+    if (Array.isArray(f.highlights) && f.highlights.length > 0) {
+        return f.highlights;
+    }
+    const items = [];
+    if (f.tps_limit) items.push(`Delivery Speed: ${f.tps_limit} TPS`);
+    if (plan.max_users) items.push(`Up to ${plan.max_users} Team Users`);
+    if (f.api_access !== false) items.push('Developer API Access');
+    if (f.webhook_support) items.push('Real-Time Delivery Webhooks');
+    if (f.priority_support) items.push('Priority Support');
+    if (f.dedicated_account_manager) items.push('Dedicated Account Manager');
+    if (f.custom_integrations) items.push('Custom Integrations');
+    return items.length > 0 ? items : ['Standard Messaging Features'];
+};
+
+const PricingComparison = ({ plansData, userPlan, onBuyPlan, onTopup }) => {
     const [expandedPlan, setExpandedPlan] = useState(null);
 
-    const plans = [
-        {
-            slug: 'payg',
-            name: 'Pay As You Go',
-            subtitle: 'No commitment',
-            price: 'Custom',
-            unit: '',
-            rate: '0.0800',
-            features: [
-                'Instant Activation',
-                'Standard Delivery Speed',
-                'Basic Analytics Dashboard',
-                'Community Support'
-            ]
-        },
-        {
-            slug: 'starter',
-            name: 'Starter',
-            subtitle: 'For growing businesses',
-            price: '25.00',
-            unit: '357 Messages',
-            rate: '0.0700',
-            features: [
-                'Priority Delivery Speed',
-                'Advanced Campaign Reports',
-                'Contact Groups & Segments',
-                'Email Support'
-            ]
-        },
-        {
-            slug: 'pro',
-            name: 'Pro',
-            subtitle: 'Maximum performance',
-            price: '50.00',
-            unit: '833 Messages',
-            rate: '0.0600',
-            features: [
-                'Ultra-Fast Delivery (High TPS)',
-                'Dedicated Account Manager',
-                'Custom API Integrations',
-                '24/7 Phone & Priority Support'
-            ]
-        }
-    ];
+    const plans = (plansData || []).map((p) => {
+        const isPayg = p.slug === 'payg' || p.pricing_model === 'payg';
+        const priceNum = Number(p.monthly_price || 0);
+        const rateNum = Number(p.sms_rate || 0);
+        const creditsNum = Number(p.monthly_credits ?? priceNum);
+        const smsCount = p.estimated_sms !== undefined && p.estimated_sms !== null
+            ? Number(p.estimated_sms)
+            : (rateNum > 0 && creditsNum > 0 ? Math.floor(creditsNum / rateNum) : 0);
+
+        return {
+            slug: p.slug,
+            name: p.name,
+            isPayg,
+            subtitle: (p.features && p.features.subtitle) || (isPayg ? 'No commitment' : 'Subscription plan'),
+            price: isPayg && priceNum === 0 ? 'Custom' : priceNum.toFixed(2),
+            unit: !isPayg && smsCount > 0 ? `${smsCount.toLocaleString()} Messages` : '',
+            rate: rateNum.toFixed(4),
+            features: buildPlanFeatures(p),
+        };
+    });
 
     return html`
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -100,7 +92,7 @@ const PricingComparison = ({ userPlan, onBuyPlan, onTopup }) => {
                     </div>
 
                     <div className="mt-auto pt-8">
-                        ${plan.slug === 'payg' ? html`
+                        ${plan.isPayg ? html`
                             <${Button} variant="outline" className="w-full font-bold uppercase tracking-tight text-xs py-3" onClick=${onTopup}>
                                 <${Icon} name="plus" size=${14} />
                                 Top Up Balance
@@ -137,6 +129,12 @@ export const PricingPage = () => {
 
     useEffect(() => {
         fetchData();
+        const handleUpdate = () => {
+            fetchData();
+            fetchUser();
+        };
+        window.addEventListener('nexra:update', handleUpdate);
+        return () => window.removeEventListener('nexra:update', handleUpdate);
     }, []);
 
     const fetchData = async () => {
@@ -293,20 +291,20 @@ export const PricingPage = () => {
                         <div>
                             <p className="text-midnight-400 text-[10px] font-bold uppercase mb-1">Subscription Credits</p>
                             <p className="font-bold text-xl text-emerald-400">${balance?.subscription_sms ?? 0} <span className="text-sm font-medium text-midnight-500">SMS</span></p>
-                            <p className="text-[10px] text-midnight-600 mt-0.5">GH₵ ${balance?.subscription_credits?.toFixed(2) || '0.00'}</p>
+                            <p className="text-[10px] text-midnight-600 mt-0.5">GH₵ ${balance?.subscription_credits?.toFixed(2) || '0.00'} @ ${(balance?.plan_rate ?? 0.08).toFixed(4)}/SMS</p>
                         </div>
                     ` : html`
                         <div>
                             <p className="text-midnight-400 text-[10px] font-bold uppercase mb-1">Available SMS</p>
                             <p className="font-bold text-xl text-amber-400">${balance?.payg_sms ?? 0} <span className="text-sm font-medium text-midnight-500">SMS</span></p>
-                            <p className="text-[10px] text-midnight-600 mt-0.5">GH₵ ${balance?.payg_credits?.toFixed(2) || '0.00'} @ 0.08/SMS</p>
+                            <p className="text-[10px] text-midnight-600 mt-0.5">GH₵ ${balance?.payg_credits?.toFixed(2) || '0.00'} @ ${(balance?.payg_rate ?? 0.08).toFixed(4)}/SMS</p>
                         </div>
                     `}
                     ${!balance?.is_payg ? html`
                         <div>
                             <p className="text-midnight-400 text-[10px] font-bold uppercase mb-1">PAYG Credits</p>
                             <p className="font-bold text-xl text-amber-400">${balance?.payg_sms ?? 0} <span className="text-sm font-medium text-midnight-500">SMS</span></p>
-                            <p className="text-[10px] text-midnight-600 mt-0.5">GH₵ ${balance?.payg_credits?.toFixed(2) || '0.00'}</p>
+                            <p className="text-[10px] text-midnight-600 mt-0.5">GH₵ ${balance?.payg_credits?.toFixed(2) || '0.00'} @ ${(balance?.payg_rate ?? 0.08).toFixed(4)}/SMS</p>
                         </div>
                     ` : html`
                         <div>
@@ -315,18 +313,26 @@ export const PricingPage = () => {
                             <p className="text-[10px] text-midnight-600 mt-0.5">No active subscription</p>
                         </div>
                     `}
-                    <div className="md:col-span-2 md:text-right flex flex-col md:items-end justify-center">
+                    <div className="md:col-span-2 md:text-right flex flex-col md:items-end justify-center gap-2">
                          <div className="inline-flex items-center gap-2 bg-white/5 px-3 py-1 rounded-full border border-white/10">
                             <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
                              <span className="text-xs font-bold text-gray-300 uppercase tracking-wide">
                                 Plan: ${user?.plan_name || (user?.plan_slug ? 'Pay As You Go' : 'No Active Plan')}
                              </span>
                          </div>
+                         ${balance?.has_custom_rate && html`
+                            <div className="inline-flex items-center gap-1.5 bg-amber-500/20 px-3 py-1 rounded-full border border-amber-400/30">
+                                <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wide">
+                                    Custom Client Rate: GH₵ ${Number(balance.custom_sms_rate).toFixed(4)} / SMS
+                                </span>
+                            </div>
+                         `}
                     </div>
                 </div>
             </${Card}>
 
             <${PricingComparison} 
+                plansData=${pricing}
                 userPlan=${user?.plan_slug} 
                 onBuyPlan=${handleBuyPlan}
                 onTopup=${() => setShowTopupModal(true)}

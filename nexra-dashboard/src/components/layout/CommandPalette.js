@@ -58,6 +58,7 @@ export const CommandPalette = ({ onNavigate, onImpersonate }) => {
                     { id: 'admin-transactions', title: 'Transaction Ledger', icon: 'dollar-sign', type: 'page' },
                     { id: 'approvals', title: 'Sender ID Approvals', icon: 'check-square', type: 'page' },
                     { id: 'management', title: 'Platform Management', icon: 'grid', type: 'page' },
+                    { id: 'pricing-management', title: 'Plans & SMS Rates', icon: 'sliders', type: 'page' },
                     { id: 'bugs', title: 'Bug Reports', icon: 'alert-triangle', type: 'page' },
                     { id: 'staff', title: 'Staff Management', icon: 'users', type: 'page' },
                     { id: 'users', title: 'Users Directory', icon: 'user-check', type: 'page' },

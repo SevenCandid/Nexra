@@ -77,6 +77,7 @@ class SubscriptionPlan(Base):
     # Pricing model
     pricing_model: Mapped[str] = mapped_column(String(20), default="hybrid") # subscription, payg, hybrid
     payg_rate_multiplier: Mapped[float] = mapped_column(Numeric(4, 2), default=1.0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
     organizations = relationship("Organization", back_populates="plan")
 
@@ -91,6 +92,7 @@ class Organization(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     
     plan_id: Mapped[int] = mapped_column(Integer, ForeignKey("subscription_plans.id"))
+    custom_sms_rate: Mapped[Optional[float]] = mapped_column(Numeric(10, 4), nullable=True)
     
     # Relationships
     plan = relationship("SubscriptionPlan", back_populates="organizations")

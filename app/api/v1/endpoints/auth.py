@@ -240,6 +240,9 @@ async def read_users_me(
         user_data.organization_name = user.organization.name
         user_data.plan_name = user.organization.plan.name if user.organization.plan else None
         user_data.plan_slug = user.organization.plan.slug if user.organization.plan else None
+        rates = await BillingService.get_effective_org_rates(db, user.organization)
+        user_data.custom_sms_rate = float(rates["custom_sms_rate"]) if rates["custom_sms_rate"] is not None else None
+        user_data.effective_sms_rate = float(rates["effective_plan_rate"])
         return user_data
         
     return current_user
@@ -277,6 +280,9 @@ async def update_users_me(
         user_data.organization_name = user.organization.name
         user_data.plan_name = user.organization.plan.name if user.organization.plan else None
         user_data.plan_slug = user.organization.plan.slug if user.organization.plan else None
+        rates = await BillingService.get_effective_org_rates(db, user.organization)
+        user_data.custom_sms_rate = float(rates["custom_sms_rate"]) if rates["custom_sms_rate"] is not None else None
+        user_data.effective_sms_rate = float(rates["effective_plan_rate"])
         return user_data
     return current_user
 

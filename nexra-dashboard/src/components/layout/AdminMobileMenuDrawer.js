@@ -76,6 +76,10 @@ export const AdminMobileMenuDrawer = ({ isOpen, onClose, currentPage, onNavigate
                                 </button>
                             `}
                             ${user?.role === 'superadmin' && html`
+                                <button onClick=${() => handleNavigate('pricing-management')} className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${currentPage === 'pricing-management' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 font-bold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-midnight-900'}">
+                                    <${Icon} name="sliders" size=${20} />
+                                    <span>Plans & Rates</span>
+                                </button>
                                 <button onClick=${() => handleNavigate('staff')} className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${currentPage === 'staff' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 font-bold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-midnight-900'}">
                                     <${Icon} name="users" size=${20} />
                                     <span>Staff Management</span>

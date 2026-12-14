@@ -31,7 +31,14 @@ class BillingService:
             "features": {
                 "tps_limit": 3,
                 "api_access": True,
-                "webhook_support": False
+                "webhook_support": False,
+                "subtitle": "No commitment",
+                "highlights": [
+                    "Instant Activation",
+                    "Standard Delivery Speed",
+                    "Basic Analytics Dashboard",
+                    "Community Support"
+                ]
             }
         },
         {
@@ -39,7 +46,7 @@ class BillingService:
             "legacy_slugs": [],
             "name": "Starter",
             "monthly_price": Decimal("25.00"),
-            "sms_rate": Decimal("0.07"),
+            "sms_rate": Decimal("0.06"),
             "max_users": 5,
             "monthly_credits": Decimal("25.00"),
             "pricing_model": "hybrid",
@@ -47,7 +54,14 @@ class BillingService:
             "features": {
                 "tps_limit": 5,
                 "api_access": True,
-                "webhook_support": False
+                "webhook_support": False,
+                "subtitle": "For growing businesses",
+                "highlights": [
+                    "Priority Delivery Speed",
+                    "Advanced Campaign Reports",
+                    "Contact Groups & Segments",
+                    "Email Support"
+                ]
             }
         },
         {
@@ -55,7 +69,7 @@ class BillingService:
             "legacy_slugs": ["enterprise"],
             "name": "Pro",
             "monthly_price": Decimal("50.00"),
-            "sms_rate": Decimal("0.06"),
+            "sms_rate": Decimal("0.05"),
             "max_users": 100,
             "monthly_credits": Decimal("50.00"),
             "pricing_model": "hybrid",
@@ -66,7 +80,14 @@ class BillingService:
                 "webhook_support": True,
                 "priority_support": True,
                 "dedicated_account_manager": True,
-                "custom_integrations": True
+                "custom_integrations": True,
+                "subtitle": "Maximum performance",
+                "highlights": [
+                    "Ultra-Fast Delivery (High TPS)",
+                    "Dedicated Account Manager",
+                    "Custom API Integrations",
+                    "24/7 Phone & Priority Support"
+                ]
             }
         }
     ]
@@ -74,7 +95,8 @@ class BillingService:
     @staticmethod
     async def ensure_pricing_catalog(db: AsyncSession) -> Dict[str, SubscriptionPlan]:
         """
-        Ensure the canonical pricing plans exist and legacy aliases are migrated.
+        Ensure the default pricing plans exist and legacy aliases are migrated.
+        Existing plans are never overwritten so admin-edited rates and prices persist.
         """
         plans_by_slug: Dict[str, SubscriptionPlan] = {}
 
@@ -107,18 +129,20 @@ class BillingService:
                     pricing_model=plan_def["pricing_model"],
                     payg_rate_multiplier=plan_def["payg_rate_multiplier"],
                     features=plan_def["features"],
+                    is_active=True,
                 )
                 db.add(plan)
                 await db.flush()
             else:
-                plan.name = plan_def["name"]
-                plan.monthly_price = plan_def["monthly_price"]
-                plan.sms_rate = plan_def["sms_rate"]
-                plan.max_users = plan_def["max_users"]
-                plan.monthly_credits = plan_def["monthly_credits"]
-                plan.pricing_model = plan_def["pricing_model"]
-                plan.payg_rate_multiplier = plan_def["payg_rate_multiplier"]
-                plan.features = plan_def["features"]
+                # Only backfill display metadata keys if absent; preserve all admin edits.
+                existing_features = dict(plan.features or {})
+                changed = False
+                for key in ("subtitle", "highlights"):
+                    if key not in existing_features and key in plan_def["features"]:
+                        existing_features[key] = plan_def["features"][key]
+                        changed = True
+                if changed:
+                    plan.features = existing_features
 
             plans_by_slug[canonical_slug] = plan
 
@@ -145,10 +169,66 @@ class BillingService:
         return plans_by_slug
 
     @staticmethod
-    async def get_pricing_catalog(db: AsyncSession) -> List[SubscriptionPlan]:
-        plans_by_slug = await BillingService.ensure_pricing_catalog(db)
-        ordered_slugs = [plan_def["slug"] for plan_def in BillingService.PRICING_CATALOG]
-        return [plans_by_slug[slug] for slug in ordered_slugs if slug in plans_by_slug]
+    async def get_pricing_catalog(
+        db: AsyncSession,
+        include_inactive: bool = False
+    ) -> List[SubscriptionPlan]:
+        await BillingService.ensure_pricing_catalog(db)
+        stmt = select(SubscriptionPlan)
+        if not include_inactive:
+            stmt = stmt.where(SubscriptionPlan.is_active == True)
+        result = await db.execute(stmt)
+        plans = list(result.scalars().all())
+        plans.sort(
+            key=lambda p: (
+                0 if (p.slug == "payg" or p.pricing_model == "payg") else 1,
+                float(p.monthly_price or 0),
+                p.id,
+            )
+        )
+        return plans
+
+    @staticmethod
+    async def get_payg_rate(db: Optional[AsyncSession]) -> Decimal:
+        """Fetch the active PAYG SMS rate from SubscriptionPlan, falling back to 0.08."""
+        if db is None:
+            return Decimal("0.08")
+        stmt = select(SubscriptionPlan.sms_rate).where(SubscriptionPlan.slug == "payg")
+        result = await db.execute(stmt)
+        rate = result.scalar_one_or_none()
+        if rate is not None:
+            return Decimal(str(rate))
+        return Decimal("0.08")
+
+    @staticmethod
+    async def get_effective_org_rates(
+        db: AsyncSession,
+        organization: Optional[Organization]
+    ) -> Dict[str, Optional[Decimal]]:
+        """
+        Resolve effective SMS rates for an organization.
+        If organization.custom_sms_rate is set, it overrides both plan and PAYG rates.
+        """
+        global_payg_rate = await BillingService.get_payg_rate(db)
+        custom_rate = (
+            Decimal(str(organization.custom_sms_rate))
+            if (organization is not None and organization.custom_sms_rate is not None)
+            else None
+        )
+        default_plan_rate = (
+            Decimal(str(organization.plan.sms_rate))
+            if (organization is not None and organization.plan is not None)
+            else global_payg_rate
+        )
+        effective_plan_rate = custom_rate if custom_rate is not None else default_plan_rate
+        effective_payg_rate = custom_rate if custom_rate is not None else global_payg_rate
+        return {
+            "global_payg_rate": global_payg_rate,
+            "custom_sms_rate": custom_rate,
+            "default_plan_rate": default_plan_rate,
+            "effective_plan_rate": effective_plan_rate,
+            "effective_payg_rate": effective_payg_rate,
+        }
     
     @staticmethod
     async def get_network_pricing(db: AsyncSession, network_name: str) -> Optional[NetworkPricing]:
@@ -171,18 +251,23 @@ class BillingService:
         organization: Organization
     ) -> Decimal:
         """
-        Calculate SMS cost based on the organization's active plan.
+        Calculate SMS cost based on the organization's custom rate override or active plan.
         
         Steps:
-        1. Resolve the organization's active plan
+        1. Resolve custom_sms_rate override if set, otherwise active plan's sms_rate, otherwise PAYG rate
         2. Calculate parts (1-160 = 1 part, >160 = 153 chars per part)
         3. Multiply rate by parts
         """
-        base_rate = Decimal("0.08")
-        if organization.plan:
+        if organization and organization.custom_sms_rate is not None:
+            base_rate = Decimal(str(organization.custom_sms_rate))
+        elif organization and organization.plan:
             base_rate = Decimal(str(organization.plan.sms_rate))
         else:
-            logger.warning("Organization %s has no active plan; falling back to PAYG rate", organization.id)
+            logger.warning(
+                "Organization %s has no active plan; falling back to PAYG rate",
+                organization.id if organization else "unknown",
+            )
+            base_rate = await BillingService.get_payg_rate(_db)
 
         import math
         length = len(message_content) if message_content else 0

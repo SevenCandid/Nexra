@@ -85,6 +85,15 @@ export const AdminSidebar = ({ currentPage, onNavigate }) => {
                     `}
                     ${user?.role === 'superadmin' && html`
                         <button
+                            onClick=${() => onNavigate('pricing-management')}
+                            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${currentPage === 'pricing-management'
+                                ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-bold'
+                                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}"
+                        >
+                            <${Icon} name="sliders" size=${20} />
+                            <span>Plans & Rates</span>
+                        </button>
+                        <button
                             onClick=${() => onNavigate('staff')}
                             className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${currentPage === 'staff'
                                 ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-bold'

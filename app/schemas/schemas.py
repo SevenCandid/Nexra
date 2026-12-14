@@ -20,6 +20,8 @@ class User(UserBase):
     organization_name: Optional[str] = None
     plan_name: Optional[str] = None
     plan_slug: Optional[str] = None
+    custom_sms_rate: Optional[float] = None
+    effective_sms_rate: Optional[float] = None
 
     class Config:
         from_attributes = True
@@ -335,3 +337,57 @@ class BugReportOut(BaseModel):
     
     class Config:
         from_attributes = True
+
+
+# Admin Pricing & Plan Schemas
+class SubscriptionPlanCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=50)
+    slug: Optional[str] = Field(default=None, max_length=50)
+    monthly_price: float = Field(..., ge=0)
+    sms_rate: float = Field(..., gt=0, le=10)
+    monthly_credits: Optional[float] = Field(default=None, ge=0)
+    max_users: int = Field(default=10, ge=1)
+    pricing_model: str = Field(default="hybrid")
+    tps_limit: int = Field(default=10, ge=1)
+    api_access: bool = Field(default=True)
+    webhook_support: bool = Field(default=False)
+    subtitle: Optional[str] = Field(default=None, max_length=120)
+    highlights: Optional[List[str]] = Field(default=None)
+    is_active: bool = Field(default=True)
+
+    @field_validator("pricing_model")
+    @classmethod
+    def validate_pricing_model(cls, v: str) -> str:
+        val = (v or "hybrid").strip().lower()
+        if val not in ("payg", "hybrid", "subscription"):
+            raise ValueError("pricing_model must be one of: payg, hybrid, subscription")
+        return val
+
+
+class SubscriptionPlanUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=50)
+    monthly_price: Optional[float] = Field(default=None, ge=0)
+    sms_rate: Optional[float] = Field(default=None, gt=0, le=10)
+    monthly_credits: Optional[float] = Field(default=None, ge=0)
+    max_users: Optional[int] = Field(default=None, ge=1)
+    pricing_model: Optional[str] = Field(default=None)
+    tps_limit: Optional[int] = Field(default=None, ge=1)
+    api_access: Optional[bool] = Field(default=None)
+    webhook_support: Optional[bool] = Field(default=None)
+    subtitle: Optional[str] = Field(default=None, max_length=120)
+    highlights: Optional[List[str]] = Field(default=None)
+    is_active: Optional[bool] = Field(default=None)
+
+    @field_validator("pricing_model")
+    @classmethod
+    def validate_pricing_model(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        val = v.strip().lower()
+        if val not in ("payg", "hybrid", "subscription"):
+            raise ValueError("pricing_model must be one of: payg, hybrid, subscription")
+        return val
+
+
+class OrganizationRateUpdate(BaseModel):
+    custom_sms_rate: Optional[float] = Field(default=None, gt=0, le=10)

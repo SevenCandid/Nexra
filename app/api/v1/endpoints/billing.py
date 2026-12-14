@@ -2,16 +2,22 @@
 from decimal import Decimal
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+import re
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import desc
+from sqlalchemy import desc, func
 from sqlalchemy.orm import selectinload, joinedload
 from app.api import deps
-from app.db.models import User, Wallet, BillingLedger, Organization, UserRole
+from app.db.models import User, Wallet, BillingLedger, Organization, UserRole, SubscriptionPlan
 from app.db.database import get_db
-from app.schemas.schemas import BillingLedgerResponse
+from app.schemas.schemas import (
+    BillingLedgerResponse,
+    SubscriptionPlanCreate,
+    SubscriptionPlanUpdate,
+    OrganizationRateUpdate,
+)
 from app.services.billing_service import billing_service, BillingService
 from app.core.config import settings
 import logging
@@ -23,6 +29,43 @@ PLAN_ALIASES = {
     "enterprise": "pro"
 }
 
+
+def _slugify_plan_name(value: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", (value or "").strip().lower()).strip("-")
+    return slug or f"plan-{int(datetime.utcnow().timestamp())}"
+
+
+def _serialize_plan(
+    plan: SubscriptionPlan,
+    organization_count: Optional[int] = None,
+    is_current: Optional[bool] = None,
+) -> dict:
+    sms_rate_dec = Decimal(str(plan.sms_rate or 0))
+    monthly_credits_dec = Decimal(str(plan.monthly_credits or 0))
+    estimated_sms = (
+        int(monthly_credits_dec / sms_rate_dec)
+        if (plan.pricing_model != "payg" and sms_rate_dec > 0 and monthly_credits_dec > 0)
+        else 0
+    )
+    payload = {
+        "id": plan.id,
+        "slug": plan.slug,
+        "name": plan.name,
+        "monthly_price": float(plan.monthly_price or 0),
+        "monthly_credits": float(monthly_credits_dec),
+        "sms_rate": float(sms_rate_dec),
+        "estimated_sms": estimated_sms,
+        "max_users": plan.max_users,
+        "pricing_model": plan.pricing_model,
+        "features": plan.features or {},
+        "is_active": bool(plan.is_active if plan.is_active is not None else True),
+    }
+    if organization_count is not None:
+        payload["organization_count"] = organization_count
+    if is_current is not None:
+        payload["is_current"] = is_current
+    return payload
+
 @router.get("/balance")
 async def get_balance(
     db: AsyncSession = Depends(get_db),
@@ -32,9 +75,9 @@ async def get_balance(
     Get current organization wallet balance, including SMS count equivalents.
 
     Rules:
-    - PAYG plan: ALL credits (sub + payg) count as PAYG credits at 0.08 GHS/SMS.
-    - Paid plan (Starter/Pro): subscription_credits use the plan rate;
-      payg_credits use 0.08 GHS/SMS.
+    - PAYG plan: ALL credits (sub + payg) count as PAYG credits at the active PAYG rate (or custom client rate).
+    - Paid plan (Starter/Pro/etc.): subscription_credits use the plan rate (or custom client rate);
+      payg_credits use the active PAYG rate (or custom client rate if overridden).
     """
     result = await db.execute(
         select(Wallet).where(Wallet.organization_id == current_user.organization_id)
@@ -53,8 +96,12 @@ async def get_balance(
     plan = org.plan if org else None
     plan_slug = plan.slug if plan else "payg"
     is_payg = (plan is None or plan_slug == "payg")
-    plan_rate = Decimal(str(plan.sms_rate)) if plan else Decimal("0.08")
-    payg_rate = Decimal("0.08")
+
+    rates = await BillingService.get_effective_org_rates(db, org)
+    plan_rate = rates["effective_plan_rate"]
+    payg_rate = rates["effective_payg_rate"]
+    custom_sms_rate = float(rates["custom_sms_rate"]) if rates["custom_sms_rate"] is not None else None
+    has_custom_rate = rates["custom_sms_rate"] is not None
 
     if not wallet:
         return {
@@ -68,6 +115,8 @@ async def get_balance(
             "payg_sms": 0,
             "plan_rate": float(plan_rate),
             "payg_rate": float(payg_rate),
+            "custom_sms_rate": custom_sms_rate,
+            "has_custom_rate": has_custom_rate,
         }
 
     sub_credits = Decimal(str(wallet.subscription_credits or 0))
@@ -88,6 +137,8 @@ async def get_balance(
             "payg_sms": payg_sms,
             "plan_rate": float(plan_rate),
             "payg_rate": float(payg_rate),
+            "custom_sms_rate": custom_sms_rate,
+            "has_custom_rate": has_custom_rate,
         }
     else:
         # On a paid plan: each bucket uses its own rate
@@ -104,6 +155,8 @@ async def get_balance(
             "payg_sms": payg_sms,
             "plan_rate": float(plan_rate),
             "payg_rate": float(payg_rate),
+            "custom_sms_rate": custom_sms_rate,
+            "has_custom_rate": has_custom_rate,
         }
 
 
@@ -123,16 +176,7 @@ async def get_pricing(
 
     plans = await BillingService.get_pricing_catalog(db)
     return [
-        {
-            "slug": p.slug,
-            "name": p.name,
-            "monthly_price": float(p.monthly_price or 0),
-            "sms_rate": float(p.sms_rate or 0),
-            "max_users": p.max_users,
-            "pricing_model": p.pricing_model,
-            "features": p.features or {},
-            "is_current": bool(org and org.plan and org.plan.id == p.id)
-        }
+        _serialize_plan(p, is_current=bool(org and org.plan and org.plan.id == p.id))
         for p in plans
     ]
 
@@ -267,7 +311,10 @@ async def assign_org_plan(
         }
 
     normalized_slug = PLAN_ALIASES.get(plan_slug.lower().strip(), plan_slug.lower().strip())
-    plan = plans.get(normalized_slug)
+    plan_res = await db.execute(
+        select(SubscriptionPlan).where(SubscriptionPlan.slug == normalized_slug)
+    )
+    plan = plan_res.scalar_one_or_none()
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
 
@@ -295,7 +342,7 @@ async def assign_org_plan(
 
     await deps.log_admin_action(
         db, current_user, "assign_plan", "organization",
-        str(org_id), {"plan_slug": plan_slug}
+        str(org_id), {"plan_slug": plan.slug}
     )
     await db.commit()
     
@@ -308,7 +355,7 @@ async def assign_org_plan(
         
     return {
         "message": (
-            f"Plan {plan_slug} assigned successfully and monthly subscription credits granted."
+            f"Plan {plan.name} assigned successfully and monthly subscription credits granted."
         )
     }
 
@@ -320,11 +367,16 @@ async def buy_plan(
     current_user: User = Depends(deps.get_current_active_user)
 ):
     """Purchase a subscription plan and assign it to the current organization."""
-    plans = await BillingService.ensure_pricing_catalog(db)
+    await BillingService.ensure_pricing_catalog(db)
     normalized_slug = PLAN_ALIASES.get(plan_slug.lower().strip(), plan_slug.lower().strip())
-    plan = plans.get(normalized_slug)
+    plan_res = await db.execute(
+        select(SubscriptionPlan).where(SubscriptionPlan.slug == normalized_slug)
+    )
+    plan = plan_res.scalar_one_or_none()
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
+    if not plan.is_active:
+        raise HTTPException(status_code=400, detail="This plan is currently unavailable.")
 
     if plan.slug == "payg":
         return {
@@ -366,6 +418,279 @@ async def buy_plan(
     await billing_service.renew_subscription_credits(db, current_user.organization_id)
 
     return {"message": f"Plan {plan.name} activated successfully"}
+
+
+@router.get("/admin/plans")
+async def list_admin_plans(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin)
+):
+    """List all subscription plans (active and inactive) with organization counts."""
+    plans = await BillingService.get_pricing_catalog(db, include_inactive=True)
+    counts_res = await db.execute(
+        select(Organization.plan_id, func.count(Organization.id))
+        .group_by(Organization.plan_id)
+    )
+    org_counts = {row[0]: int(row[1]) for row in counts_res.all()}
+    return [
+        _serialize_plan(p, organization_count=org_counts.get(p.id, 0))
+        for p in plans
+    ]
+
+
+@router.post("/admin/plans", status_code=status.HTTP_201_CREATED)
+async def create_admin_plan(
+    payload: SubscriptionPlanCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin)
+):
+    """SUPERADMIN ONLY: Create a new subscription plan."""
+    await BillingService.ensure_pricing_catalog(db)
+
+    name = payload.name.strip()
+    slug = _slugify_plan_name(payload.slug or name)
+
+    existing = await db.execute(
+        select(SubscriptionPlan).where(
+            (SubscriptionPlan.slug == slug) | (func.lower(SubscriptionPlan.name) == name.lower())
+        )
+    )
+    if existing.scalar_one_or_none():
+        raise HTTPException(
+            status_code=400,
+            detail=f"A plan with name '{name}' or slug '{slug}' already exists."
+        )
+
+    monthly_price = Decimal(str(payload.monthly_price))
+    monthly_credits = (
+        Decimal(str(payload.monthly_credits))
+        if payload.monthly_credits is not None
+        else (Decimal("0.00") if payload.pricing_model == "payg" else monthly_price)
+    )
+    sms_rate = Decimal(str(payload.sms_rate))
+
+    features = {
+        "tps_limit": payload.tps_limit,
+        "api_access": payload.api_access,
+        "webhook_support": payload.webhook_support,
+    }
+    if payload.subtitle is not None:
+        features["subtitle"] = payload.subtitle.strip()
+    if payload.highlights is not None:
+        features["highlights"] = [h.strip() for h in payload.highlights if h and h.strip()]
+
+    plan = SubscriptionPlan(
+        name=name,
+        slug=slug,
+        monthly_price=monthly_price,
+        sms_rate=sms_rate,
+        monthly_credits=monthly_credits,
+        max_users=payload.max_users,
+        pricing_model=payload.pricing_model,
+        payg_rate_multiplier=Decimal("1.0"),
+        features=features,
+        is_active=payload.is_active,
+    )
+    db.add(plan)
+    await db.flush()
+
+    await deps.log_admin_action(
+        db,
+        current_user,
+        "create_plan",
+        "subscription_plan",
+        str(plan.id),
+        {
+            "name": plan.name,
+            "slug": plan.slug,
+            "monthly_price": float(monthly_price),
+            "monthly_credits": float(monthly_credits),
+            "sms_rate": float(sms_rate),
+        },
+    )
+    await db.commit()
+    await db.refresh(plan)
+    return _serialize_plan(plan, organization_count=0)
+
+
+@router.put("/admin/plans/{plan_id}")
+async def update_admin_plan(
+    plan_id: int,
+    payload: SubscriptionPlanUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin)
+):
+    """SUPERADMIN ONLY: Edit a plan's SMS rate, price, credits, limits, or status."""
+    plan = await db.get(SubscriptionPlan, plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan not found")
+
+    if payload.name is not None:
+        new_name = payload.name.strip()
+        dup = await db.execute(
+            select(SubscriptionPlan).where(
+                func.lower(SubscriptionPlan.name) == new_name.lower(),
+                SubscriptionPlan.id != plan_id
+            )
+        )
+        if dup.scalar_one_or_none():
+            raise HTTPException(status_code=400, detail=f"Plan name '{new_name}' is already in use.")
+        plan.name = new_name
+
+    old_rate = float(plan.sms_rate or 0)
+    old_price = float(plan.monthly_price or 0)
+
+    if payload.monthly_price is not None:
+        plan.monthly_price = Decimal(str(payload.monthly_price))
+    if payload.sms_rate is not None:
+        plan.sms_rate = Decimal(str(payload.sms_rate))
+    if payload.monthly_credits is not None:
+        plan.monthly_credits = Decimal(str(payload.monthly_credits))
+    if payload.max_users is not None:
+        plan.max_users = payload.max_users
+    if payload.pricing_model is not None and plan.slug != "payg":
+        plan.pricing_model = payload.pricing_model
+    if payload.is_active is not None:
+        if plan.slug == "payg" and not payload.is_active:
+            raise HTTPException(status_code=400, detail="Default Pay As You Go plan cannot be deactivated.")
+        plan.is_active = payload.is_active
+
+    features = dict(plan.features or {})
+    if payload.tps_limit is not None:
+        features["tps_limit"] = payload.tps_limit
+    if payload.api_access is not None:
+        features["api_access"] = payload.api_access
+    if payload.webhook_support is not None:
+        features["webhook_support"] = payload.webhook_support
+    if payload.subtitle is not None:
+        features["subtitle"] = payload.subtitle.strip()
+    if payload.highlights is not None:
+        features["highlights"] = [h.strip() for h in payload.highlights if h and h.strip()]
+    plan.features = features
+
+    await deps.log_admin_action(
+        db,
+        current_user,
+        "update_plan",
+        "subscription_plan",
+        str(plan.id),
+        {
+            "slug": plan.slug,
+            "old_sms_rate": old_rate,
+            "new_sms_rate": float(plan.sms_rate or 0),
+            "old_monthly_price": old_price,
+            "new_monthly_price": float(plan.monthly_price or 0),
+            "monthly_credits": float(plan.monthly_credits or 0),
+        },
+    )
+    await db.commit()
+    await db.refresh(plan)
+
+    org_count_res = await db.execute(
+        select(func.count(Organization.id)).where(Organization.plan_id == plan.id)
+    )
+    org_count = int(org_count_res.scalar() or 0)
+    return _serialize_plan(plan, organization_count=org_count)
+
+
+@router.delete("/admin/plans/{plan_id}")
+async def delete_admin_plan(
+    plan_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin)
+):
+    """SUPERADMIN ONLY: Delete a custom subscription plan if no organizations are using it."""
+    plan = await db.get(SubscriptionPlan, plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan not found")
+
+    if plan.slug == "payg":
+        raise HTTPException(status_code=400, detail="The default Pay As You Go plan cannot be deleted.")
+
+    org_count_res = await db.execute(
+        select(func.count(Organization.id)).where(Organization.plan_id == plan.id)
+    )
+    org_count = int(org_count_res.scalar() or 0)
+    if org_count > 0:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot delete plan '{plan.name}' because {org_count} organization(s) are currently assigned to it. Reassign them or deactivate the plan instead."
+        )
+
+    plan_name = plan.name
+    plan_slug = plan.slug
+    await db.delete(plan)
+    await deps.log_admin_action(
+        db,
+        current_user,
+        "delete_plan",
+        "subscription_plan",
+        str(plan_id),
+        {"name": plan_name, "slug": plan_slug},
+    )
+    await db.commit()
+    return {"message": f"Plan '{plan_name}' deleted successfully."}
+
+
+@router.put("/admin/organizations/{org_id}/rate")
+async def set_organization_custom_rate(
+    org_id: int,
+    payload: OrganizationRateUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin)
+):
+    """SUPERADMIN ONLY: Set or clear a per-organization custom SMS rate override."""
+    org_res = await db.execute(
+        select(Organization)
+        .options(selectinload(Organization.plan))
+        .where(Organization.id == org_id)
+    )
+    organization = org_res.scalar_one_or_none()
+    if not organization:
+        raise HTTPException(status_code=404, detail="Organization not found")
+
+    old_rate = float(organization.custom_sms_rate) if organization.custom_sms_rate is not None else None
+    if payload.custom_sms_rate is None:
+        organization.custom_sms_rate = None
+    else:
+        organization.custom_sms_rate = Decimal(str(payload.custom_sms_rate))
+
+    await deps.log_admin_action(
+        db,
+        current_user,
+        "set_org_custom_rate",
+        "organization",
+        str(org_id),
+        {
+            "organization_name": organization.name,
+            "old_custom_sms_rate": old_rate,
+            "new_custom_sms_rate": float(organization.custom_sms_rate) if organization.custom_sms_rate is not None else None,
+        },
+    )
+    await db.commit()
+    await db.refresh(organization, attribute_names=["plan"])
+
+    rates = await BillingService.get_effective_org_rates(db, organization)
+
+    try:
+        from app.core.websocket import manager
+        await manager.broadcast_to_org(org_id, {"type": "plan_updated"})
+    except Exception as e:
+        logger.warning(f"WS broadcast failed: {e}")
+
+    return {
+        "organization_id": organization.id,
+        "organization_name": organization.name,
+        "plan_slug": organization.plan.slug if organization.plan else "payg",
+        "plan_rate": float(rates["default_plan_rate"]),
+        "custom_sms_rate": float(rates["custom_sms_rate"]) if rates["custom_sms_rate"] is not None else None,
+        "effective_sms_rate": float(rates["effective_plan_rate"]),
+        "message": (
+            f"Custom SMS rate updated to GH₵ {float(rates['custom_sms_rate']):.4f} for {organization.name}."
+            if rates["custom_sms_rate"] is not None
+            else f"Custom rate cleared for {organization.name}. Reverted to plan rate."
+        ),
+    }
 
 
 @router.get("/admin/transactions")

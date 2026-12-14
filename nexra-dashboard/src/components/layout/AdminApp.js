@@ -17,6 +17,7 @@ import { AdminLoginPage } from '../../pages/AdminLoginPage.js';
 import { AdminRegisterPage } from '../../pages/AdminRegisterPage.js';
 import { AdminTransactionsPage } from '../../pages/AdminTransactionsPage.js';
 import { GlobalSearchPage } from '../../pages/GlobalSearchPage.js';
+import { PricingManagementPage } from '../../pages/PricingManagementPage.js';
 
 export const AdminApp = () => {
     const { user, loading, logout } = useAuth();
@@ -93,6 +94,7 @@ export const AdminApp = () => {
             case 'admin-transactions': return html`<${AdminTransactionsPage} showToast=${showToast} />`;
             case 'approvals': return html`<${AdminApprovalPage} />`;
             case 'management': return html`<${PlatformManagementPage} />`;
+            case 'pricing-management': return html`<${PricingManagementPage} />`;
             case 'staff': return html`<${StaffManagementPage} />`;
             case 'users': return html`<${AdminUsersPage} />`;
             case 'search': return html`<${GlobalSearchPage} />`;
@@ -129,6 +131,7 @@ export const AdminApp = () => {
             case 'admin-transactions': return 'Transaction Ledger';
             case 'approvals': return 'Sender ID Approvals';
             case 'management': return 'Platform Management';
+            case 'pricing-management': return 'Plans & SMS Rates';
             case 'staff': return 'Staff Management';
             case 'users': return 'Users Directory';
             case 'search': return 'Global Search';
