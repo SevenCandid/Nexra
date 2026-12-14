@@ -220,6 +220,24 @@ export const DashboardPage = () => {
                 </div>
             </div>
 
+            <${Card} className="relative overflow-hidden border-rose-100 dark:border-rose-900/30 bg-gradient-to-r from-rose-50 via-white to-emerald-50 dark:from-rose-950/30 dark:via-midnight-900 dark:to-emerald-950/25 p-4 sm:p-5 shadow-sm">
+                <div className="absolute -right-8 -top-10 h-28 w-28 rounded-full bg-amber-300/20 dark:bg-amber-300/10 blur-3xl"></div>
+                <div className="relative flex items-center gap-3 sm:gap-4">
+                    <div className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-2xl bg-rose-600 text-white flex items-center justify-center shadow-lg shadow-rose-600/20">
+                        <${Icon} name="gift" size=${21} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-[9px] font-black uppercase tracking-[0.24em] text-rose-600 dark:text-rose-300">Holiday Dispatch</p>
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        </div>
+                        <h2 className="mt-0.5 text-sm sm:text-base font-black text-gray-900 dark:text-white truncate">Send a little more joy this season.</h2>
+                        <p className="mt-0.5 text-[11px] sm:text-xs text-gray-500 dark:text-midnight-300 truncate">Your messages are ready to travel, wherever your customers are.</p>
+                    </div>
+                    <${Icon} name="sparkles" size=${20} className="hidden sm:block shrink-0 text-amber-500" />
+                </div>
+            </${Card}>
+
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
                 <div className="lg:col-span-2 flex flex-col gap-4">
     <${Card} className="p-4">

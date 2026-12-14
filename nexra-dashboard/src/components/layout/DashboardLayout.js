@@ -8,6 +8,7 @@ import { QuickSendModal } from '../QuickSendModal.js';
 import { CompleteProfileModal } from '../CompleteProfileModal.js';
 import { ReportBugModal } from '../ReportBugModal.js';
 import { AnnouncementBanner } from './AnnouncementBanner.js';
+import { SeasonalExperience } from './SeasonalExperience.js';
 import { CommandPalette } from '../ui/CommandPalette.js';
 import { Icon } from '../ui/Icon.js';
 
@@ -152,6 +153,7 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
 
     return html`
         <div className="flex flex-col h-[100dvh] overflow-hidden bg-[#f8fafc] dark:bg-midnight-950 transition-colors">
+            <${SeasonalExperience} />
             <${AnnouncementBanner} />
             <div className="flex-1 flex min-h-0 relative">
                 <${Sidebar} currentPage=${currentPage} onNavigate=${onNavigate} onReportIssue=${() => setIsBugReportOpen(true)} />
