@@ -39,6 +39,10 @@ export const SeasonalExperience = () => {
                     animation: nexra-snowfall var(--flake-duration) linear var(--flake-delay) infinite;
                     will-change: transform, opacity;
                 }
+                @media (max-width: 639px) {
+                    .nexra-snowflake { font-size: 7px !important; opacity: .22 !important; }
+                    .nexra-snowflake:nth-child(even) { display: none; }
+                }
                 .dark .nexra-snowflake { color: #bfdbfe; text-shadow: 0 0 14px rgba(96, 165, 250, .8); }
                 .nexra-festive-glow { animation: nexra-festive-glow 4s ease-in-out infinite; }
                 @media (prefers-reduced-motion: reduce) {
@@ -51,7 +55,7 @@ export const SeasonalExperience = () => {
                 ${snowflakes.map((flake, index) => html`
                     <span
                         key=${index}
-                        className="nexra-snowflake hidden sm:block"
+                        className="nexra-snowflake"
                         style=${{
                             left: flake.left,
                             fontSize: `${flake.size}px`,
@@ -60,7 +64,7 @@ export const SeasonalExperience = () => {
                             '--flake-opacity': flake.opacity,
                         }}
                     >
-                        *
+                        ❄
                     </span>
                 `)}
             </div>
