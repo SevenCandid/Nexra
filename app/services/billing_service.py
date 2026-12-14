@@ -609,7 +609,8 @@ class BillingService:
         organization_id: int,
         amount: Decimal,
         payment_reference: str,
-        user_id: Optional[int] = None
+        user_id: Optional[int] = None,
+        ledger_category: str = "topup"
     ) -> None:
         """Add purchased credits to organization wallet."""
         try:
@@ -633,7 +634,7 @@ class BillingService:
                 organization_id=organization_id,
                 amount=amount,
                 type=LedgerType.CREDIT,
-                category="topup",
+                category=ledger_category,
                 reference_type="payment",
                 reference_id=payment_reference,
                 credit_source="payg",
@@ -660,7 +661,10 @@ class BillingService:
         organization_id: int,
         amount: Decimal,
         description: str,
-        user_id: Optional[int] = None
+        user_id: Optional[int] = None,
+        category: str = "manual_deduction",
+        reference_type: Optional[str] = None,
+        reference_id: Optional[str] = None,
     ) -> bool:
         """
         Manually deduct credits from organization wallet.
@@ -697,7 +701,9 @@ class BillingService:
                 organization_id=organization_id,
                 amount=amount,
                 type=LedgerType.DEBIT,
-                category="manual_deduction",
+                category=category,
+                reference_type=reference_type,
+                reference_id=reference_id,
                 description=description,
                 balance_after=wallet.balance,
                 created_by=user_id

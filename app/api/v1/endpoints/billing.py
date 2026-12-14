@@ -4,13 +4,17 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 import re
 import httpx
+import csv
+import io
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import desc, func
 from sqlalchemy.orm import selectinload, joinedload
 from app.api import deps
-from app.db.models import User, Wallet, BillingLedger, Organization, UserRole, SubscriptionPlan
+from app.db.models import User, Wallet, BillingLedger, Organization, UserRole, SubscriptionPlan, PlatformExpense
 from app.db.database import get_db
 from app.schemas.schemas import (
     BillingLedgerResponse,
@@ -28,6 +32,19 @@ PLAN_ALIASES = {
     "custom": "payg",
     "enterprise": "pro"
 }
+
+class PlatformExpenseCreate(BaseModel):
+    amount: float = Field(gt=0)
+    vendor: str = Field(min_length=2, max_length=100)
+    expense_type: str = Field(default="provider_credits", max_length=50)
+    invoice_reference: Optional[str] = Field(default=None, max_length=150)
+    invoice_url: Optional[str] = Field(default=None, max_length=500)
+    purchase_date: datetime
+    credits_purchased: Optional[int] = Field(default=None, ge=0)
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+class AccountingClassUpdate(BaseModel):
+    accounting_class: str = Field(pattern="^(client|internal|test)$")
 
 
 def _slugify_plan_name(value: str) -> str:
@@ -213,7 +230,8 @@ async def topup_wallet(
         target_org,
         Decimal(str(amount)),
         f"MANUAL-TOPUP-{datetime.utcnow().timestamp()}",
-        current_user.id
+        current_user.id,
+        ledger_category="admin_adjustment",
     )
     return {"message": f"Successfully added {amount} GHS credits to org {target_org}."}
 
@@ -231,7 +249,8 @@ async def admin_adjust_balance(
     """
     if amount >= 0:
         await billing_service.add_payg_credits(
-            db, organization_id, Decimal(str(amount)), description, current_user.id
+            db, organization_id, Decimal(str(amount)), description, current_user.id,
+            ledger_category="admin_adjustment"
         )
     else:
         # Subtracting credits (negative adjustment)
@@ -256,6 +275,61 @@ async def admin_adjust_balance(
     except Exception as e:
         import logging
         logging.getLogger(__name__).warning(f"WS broadcast failed: {e}")
+
+@router.post("/admin/expenses", status_code=status.HTTP_201_CREATED)
+async def create_platform_expense(
+    payload: PlatformExpenseCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin),
+):
+    expense = PlatformExpense(
+        amount=Decimal(str(payload.amount)),
+        vendor=payload.vendor.strip(),
+        expense_type=payload.expense_type.strip().lower(),
+        invoice_reference=payload.invoice_reference,
+        invoice_url=payload.invoice_url,
+        purchase_date=payload.purchase_date.replace(tzinfo=None),
+        credits_purchased=payload.credits_purchased,
+        notes=payload.notes,
+        created_by=current_user.id,
+    )
+    db.add(expense)
+    await deps.log_admin_action(db, current_user, "create_platform_expense", "platform_expense", None, {
+        "amount": payload.amount, "vendor": payload.vendor, "invoice_reference": payload.invoice_reference,
+    })
+    await db.commit()
+    await db.refresh(expense)
+    return {"id": expense.id, "message": "Platform expense recorded successfully."}
+
+@router.get("/admin/expenses")
+async def list_platform_expenses(
+    days: int = Query(default=3650, ge=1, le=36500),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin),
+):
+    cutoff = datetime.utcnow() - timedelta(days=days)
+    result = await db.execute(select(PlatformExpense).where(PlatformExpense.purchase_date >= cutoff).order_by(desc(PlatformExpense.purchase_date)))
+    expenses = result.scalars().all()
+    return [{
+        "id": e.id, "amount": float(e.amount), "currency": e.currency, "vendor": e.vendor,
+        "expense_type": e.expense_type, "invoice_reference": e.invoice_reference, "invoice_url": e.invoice_url,
+        "purchase_date": e.purchase_date.isoformat(), "credits_purchased": e.credits_purchased, "notes": e.notes,
+    } for e in expenses]
+
+@router.put("/admin/organizations/{organization_id}/accounting-class")
+async def update_accounting_class(
+    organization_id: int,
+    payload: AccountingClassUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin),
+):
+    organization = await db.get(Organization, organization_id)
+    if not organization:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    organization.accounting_class = payload.accounting_class
+    await deps.log_admin_action(db, current_user, "update_accounting_class", "organization", str(organization_id), payload.model_dump())
+    await db.commit()
+    return {"organization_id": organization_id, "accounting_class": organization.accounting_class}
 
 @router.post("/admin/assign-plan")
 async def assign_org_plan(
@@ -402,7 +476,10 @@ async def buy_plan(
         organization_id=current_user.organization_id,
         amount=monthly_price,
         description=f"Plan purchase - {plan.name}",
-        user_id=current_user.id
+        user_id=current_user.id,
+        category="plan_purchase",
+        reference_type="subscription",
+        reference_id=plan.slug,
     )
     if not success:
         raise HTTPException(status_code=400, detail="Unable to deduct plan cost from wallet.")
@@ -786,8 +863,8 @@ async def get_admin_transactions(
     else:
         paystack_error = "PAYSTACK_SECRET_KEY not configured."
 
-    # --- 2. Fetch admin-sourced ledger entries from DB ---
-    admin_categories = ["topup", "manual_deduction", "subscription_renewal"]
+    # --- 2. Fetch wallet ledger entries, avoiding duplicate Paystack rows ---
+    admin_categories = ["topup", "admin_adjustment", "manual_deduction", "subscription_renewal", "plan_purchase"]
     ledger_filters = [BillingLedger.category.in_(admin_categories)]
     if since:
         ledger_filters.append(BillingLedger.created_at >= since.replace(tzinfo=None))
@@ -805,16 +882,21 @@ async def get_admin_transactions(
     ledger_rows = ledger_result.all()
 
     db_transactions = []
+    paystack_references = {tx.get("reference") for tx in paystack_transactions}
     for ledger, org_name in ledger_rows:
+        reference = ledger.reference_id or f"LEDGER-{ledger.id}"
+        if ledger.category == "topup" and reference in paystack_references:
+            continue
+        source = "paystack" if ledger.category == "topup" and ledger.reference_type == "payment" and reference in paystack_references else "admin"
         db_transactions.append({
-            "source": "admin",
+            "source": source,
             "id": f"db-{ledger.id}",
-            "reference": ledger.reference_id or f"LEDGER-{ledger.id}",
+            "reference": reference,
             "amount": float(ledger.amount),
             "currency": "GHS",
             "status": "success",
             "type": ledger.type if isinstance(ledger.type, str) else ledger.type.value,
-            "category": ledger.category,
+            "category": "paystack_topup" if source == "paystack" else ledger.category,
             "customer_email": None,
             "customer_name": None,
             "description": ledger.description,
@@ -826,8 +908,23 @@ async def get_admin_transactions(
             "balance_after": float(ledger.balance_after) if ledger.balance_after is not None else None,
         })
 
+    expense_result = await db.execute(
+        select(PlatformExpense)
+        .where(PlatformExpense.purchase_date >= (since.replace(tzinfo=None) if since else datetime.min))
+        .where(PlatformExpense.purchase_date <= (until.replace(tzinfo=None) if until else datetime.max))
+        .order_by(desc(PlatformExpense.purchase_date))
+    )
+    expense_transactions = [{
+        "source": "platform", "id": f"expense-{e.id}", "reference": e.invoice_reference or f"EXPENSE-{e.id}",
+        "amount": float(e.amount), "currency": e.currency, "status": "success", "type": "debit",
+        "category": "platform_expense", "customer_email": None, "customer_name": None,
+        "description": f"{e.vendor} — {e.expense_type}", "created_at": e.purchase_date.isoformat(),
+        "organization_id": None, "organization_name": None, "gateway_channel": e.vendor,
+        "invoice_url": e.invoice_url, "credits_purchased": e.credits_purchased, "notes": e.notes,
+    } for e in expense_result.scalars().all()]
+
     # --- 3. Merge & sort by date ---
-    all_transactions = paystack_transactions + db_transactions
+    all_transactions = paystack_transactions + db_transactions + expense_transactions
     all_transactions.sort(key=lambda x: x.get("created_at") or "", reverse=True)
 
     return {
@@ -839,4 +936,35 @@ async def get_admin_transactions(
         "all_time": all_time,
         "since": since_str,
         "paystack_error": paystack_error,
+        "expense_count": len(expense_transactions),
     }
+
+@router.get("/admin/transactions/export")
+async def export_admin_transactions(
+    days: int = Query(default=30, ge=1, le=3650),
+    all_time: bool = Query(default=False),
+    start_date: Optional[str] = Query(default=None),
+    end_date: Optional[str] = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_user),
+):
+    """Export the same reconciled ledger shown in the admin UI as CSV."""
+    data = await get_admin_transactions(days, all_time, start_date, end_date, db, current_user)
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "Date", "Source", "Category", "Direction", "Amount (GHS)", "Status",
+        "Reference", "Organization", "Description", "Channel",
+    ])
+    for tx in data["transactions"]:
+        writer.writerow([
+            tx.get("created_at"), tx.get("source"), tx.get("category"), tx.get("type"),
+            tx.get("amount"), tx.get("status"), tx.get("reference"),
+            tx.get("organization_name") or "", tx.get("description") or "", tx.get("gateway_channel") or "",
+        ])
+    filename = f"nexra-financial-ledger-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.csv"
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

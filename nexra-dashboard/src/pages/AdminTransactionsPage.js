@@ -5,13 +5,17 @@ import { Modal } from '../components/ui/Modal.js';
 const SOURCE_LABELS = {
     paystack: { label: 'Paystack', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
     admin: { label: 'Admin', color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' },
+    platform: { label: 'Platform Expense', color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
 };
 
 const CATEGORY_LABELS = {
     paystack_topup: { label: 'Paystack Top-Up', icon: '💳' },
     topup: { label: 'Manual Top-Up', icon: '➕' },
+    admin_adjustment: { label: 'Admin Adjustment', icon: '🛠' },
     manual_deduction: { label: 'Manual Deduction', icon: '➖' },
     subscription_renewal: { label: 'Plan Renewal', icon: '🔄' },
+    plan_purchase: { label: 'Plan Purchase', icon: '📦' },
+    platform_expense: { label: 'Platform Expense', icon: '🏦' },
 };
 
 const STATUS_STYLES = {
@@ -149,6 +153,68 @@ const AdjustBalanceModal = ({ isOpen, onClose, onSuccess, showToast }) => {
     `;
 };
 
+const ExpenseModal = ({ isOpen, onClose, onSuccess, showToast }) => {
+    const [form, setForm] = useState({ amount: '', vendor: 'Arkesel', expense_type: 'provider_credits', purchase_date: '2026-06-03', invoice_reference: '', invoice_url: '', notes: '' });
+    const [saving, setSaving] = useState(false);
+    const submit = async (event) => {
+        event.preventDefault();
+        setSaving(true);
+        try {
+            await apiClient.post('/billing/admin/expenses', { ...form, amount: Number(form.amount), purchase_date: `${form.purchase_date}T00:00:00` });
+            showToast('Platform expense recorded', 'success');
+            onSuccess();
+            onClose();
+        } catch (err) {
+            showToast(err?.response?.data?.detail || 'Failed to record expense', 'error');
+        } finally { setSaving(false); }
+    };
+    return html`
+        <${Modal} isOpen=${isOpen} onClose=${onClose} title="Record Platform Expense">
+            <form onSubmit=${submit} className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                    <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Amount (GHS)<input required type="number" min="0.01" step="0.01" value=${form.amount} onChange=${e => setForm({ ...form, amount: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white" /></label>
+                    <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Purchase date<input required type="date" value=${form.purchase_date} onChange=${e => setForm({ ...form, purchase_date: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white" /></label>
+                </div>
+                <div className="grid grid-cols-2 gap-3"><label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Vendor<input required value=${form.vendor} onChange=${e => setForm({ ...form, vendor: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white" /></label><label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Expense type<select value=${form.expense_type} onChange=${e => setForm({ ...form, expense_type: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white"><option value="provider_credits">Provider credits</option><option value="software">Software</option><option value="marketing">Marketing</option><option value="operations">Operations</option><option value="other">Other</option></select></label></div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Invoice reference<input value=${form.invoice_reference} onChange=${e => setForm({ ...form, invoice_reference: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white" /></label>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Invoice URL<input type="url" value=${form.invoice_url} onChange=${e => setForm({ ...form, invoice_url: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white" /></label>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Notes<textarea value=${form.notes} onChange=${e => setForm({ ...form, notes: e.target.value })} rows="2" className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white"></textarea></label>
+                <div className="flex justify-end gap-3 border-t border-gray-100 pt-4 dark:border-midnight-800"><button type="button" onClick=${onClose} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-500">Cancel</button><button disabled=${saving} className="rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white">${saving ? 'Saving...' : 'Record expense'}</button></div>
+            </form>
+        </${Modal}>
+    `;
+};
+
+const AccountingClassModal = ({ isOpen, onClose, showToast }) => {
+    const [organizations, setOrganizations] = useState([]);
+    const [organizationId, setOrganizationId] = useState('');
+    const [accountingClass, setAccountingClass] = useState('internal');
+    const [saving, setSaving] = useState(false);
+    useEffect(() => {
+        if (isOpen) apiClient.get('/platform/organizations?limit=200').then(res => setOrganizations(res.data.items || [])).catch(() => showToast('Failed to load organizations', 'error'));
+    }, [isOpen]);
+    const submit = async (event) => {
+        event.preventDefault();
+        setSaving(true);
+        try {
+            await apiClient.put(`/billing/admin/organizations/${organizationId}/accounting-class`, { accounting_class: accountingClass });
+            showToast('Accounting classification updated', 'success');
+            onClose();
+        } catch (err) { showToast(err?.response?.data?.detail || 'Failed to classify organization', 'error'); }
+        finally { setSaving(false); }
+    };
+    return html`
+        <${Modal} isOpen=${isOpen} onClose=${onClose} title="Classify Organization">
+            <form onSubmit=${submit} className="space-y-4">
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Organization<select required value=${organizationId} onChange=${e => setOrganizationId(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white"><option value="">Select organization...</option>${organizations.map(org => html`<option key=${org.id} value=${org.id}>${org.name}</option>`)}</select></label>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Accounting class<select value=${accountingClass} onChange=${e => setAccountingClass(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white"><option value="client">Client revenue</option><option value="internal">Internal use</option><option value="test">Test account</option></select></label>
+                <p className="text-xs text-gray-500">Internal and test accounts remain visible operationally, but are excluded from client-profit reporting.</p>
+                <div className="flex justify-end gap-3 border-t border-gray-100 pt-4 dark:border-midnight-800"><button type="button" onClick=${onClose} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-500">Cancel</button><button disabled=${saving} className="rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white">${saving ? 'Saving...' : 'Save classification'}</button></div>
+            </form>
+        </${Modal}>
+    `;
+};
+
 export const AdminTransactionsPage = ({ showToast }) => {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -160,6 +226,8 @@ export const AdminTransactionsPage = ({ showToast }) => {
     const [search, setSearch] = useState('');
     const [categoryFilter, setCategoryFilter] = useState('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+    const [isClassModalOpen, setIsClassModalOpen] = useState(false);
 
     const fetchTransactions = useCallback(async () => {
         setLoading(true);
@@ -183,6 +251,19 @@ export const AdminTransactionsPage = ({ showToast }) => {
             setLoading(false);
         }
     }, [timeFilter, startDate, endDate]);
+
+    const exportTransactions = async () => {
+        try {
+            const params = new URLSearchParams();
+            if (timeFilter === 'all_time') params.set('all_time', 'true');
+            else if (timeFilter === 'custom') { if (startDate) params.set('start_date', `${startDate}T00:00:00Z`); if (endDate) params.set('end_date', `${endDate}T23:59:59Z`); }
+            else params.set('days', timeFilter === 'daily' ? '1' : timeFilter === 'weekly' ? '7' : '30');
+            const res = await apiClient.get(`/billing/admin/transactions/export?${params.toString()}`, { responseType: 'blob' });
+            const url = URL.createObjectURL(res.data);
+            const link = document.createElement('a'); link.href = url; link.download = 'nexra-financial-ledger.csv'; link.click(); URL.revokeObjectURL(url);
+            showToast && showToast('Financial ledger exported', 'success');
+        } catch (err) { showToast && showToast(err?.response?.data?.detail || 'Failed to export ledger', 'error'); }
+    };
 
     useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
 
@@ -231,6 +312,18 @@ export const AdminTransactionsPage = ({ showToast }) => {
                             <option value="custom">Date Range</option>
                         </select>
                         <button
+                            onClick=${exportTransactions}
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-colors"
+                        >Export CSV</button>
+                        <button
+                            onClick=${() => setIsClassModalOpen(true)}
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-slate-700 hover:bg-slate-800 text-white rounded-xl transition-colors"
+                        >Classify Account</button>
+                        <button
+                            onClick=${() => setIsExpenseModalOpen(true)}
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl transition-colors"
+                        >+ Record Expense</button>
+                        <button
                             onClick=${() => setIsModalOpen(true)}
                             className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-violet-600 hover:bg-violet-700 text-white rounded-xl transition-colors"
                         >+ Adjust Balance</button>
@@ -268,6 +361,7 @@ export const AdminTransactionsPage = ({ showToast }) => {
                     <${StatCard} label="Total Transactions" value=${data?.total ?? 0} sub="in selected period" />
                     <${StatCard} label="Paystack Payments" value=${data?.paystack_count ?? 0} sub="live from API" accent="text-emerald-600 dark:text-emerald-400" />
                     <${StatCard} label="Admin Credited" value=${data?.admin_count ?? 0} sub="manual & plan renewals" accent="text-violet-600 dark:text-violet-400" />
+                    <${StatCard} label="Platform Expenses" value=${'GH₵ ' + filtered.filter(tx => tx.source === 'platform').reduce((sum, tx) => sum + (tx.amount || 0), 0).toFixed(2)} sub="provider and operating costs" accent="text-rose-600 dark:text-rose-400" />
                     <${StatCard} label="Total Credited" value=${'GH₵ ' + totalGHS.toFixed(2)} sub="${successCount} successful" accent="text-primary-600 dark:text-primary-400" />
                 </div>
             `}
@@ -301,8 +395,11 @@ export const AdminTransactionsPage = ({ showToast }) => {
                     <option value="all">All Categories</option>
                     <option value="paystack_topup">Paystack Top-Up</option>
                     <option value="topup">Manual Top-Up</option>
+                    <option value="admin_adjustment">Admin Adjustment</option>
                     <option value="subscription_renewal">Plan Renewal</option>
                     <option value="manual_deduction">Manual Deduction</option>
+                    <option value="plan_purchase">Plan Purchase</option>
+                    <option value="platform_expense">Platform Expense</option>
                 </select>
             </div>
 
@@ -382,6 +479,8 @@ export const AdminTransactionsPage = ({ showToast }) => {
                 `}
             </div>
             <${AdjustBalanceModal} isOpen=${isModalOpen} onClose=${() => setIsModalOpen(false)} onSuccess=${fetchTransactions} showToast=${showToast} />
+            <${ExpenseModal} isOpen=${isExpenseModalOpen} onClose=${() => setIsExpenseModalOpen(false)} onSuccess=${fetchTransactions} showToast=${showToast} />
+            <${AccountingClassModal} isOpen=${isClassModalOpen} onClose=${() => setIsClassModalOpen(false)} showToast=${showToast} />
         </div>
     `;
 };

@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, cast, Date, text
 from app.api import deps
 from app.db.database import get_db
-from app.db.models import User, SMSMessage, MessageStatus, BillingLedger, Wallet, LedgerType, UserRole
+from app.db.models import User, SMSMessage, MessageStatus, BillingLedger, Wallet, LedgerType, UserRole, PlatformExpense, Organization
 from fastapi import HTTPException, status
 from app.core.redis import redis_client
 
@@ -340,7 +340,17 @@ async def get_admin_overview(
     revenue_result = await db.execute(revenue_q)
     total_revenue = float(revenue_result.scalar() or 0)
 
-    # 2. Total Liability: Sum of all wallet balances (credit owed to users)
+    # 2. Platform expenses are cash costs outside client wallets (e.g. Arkesel credits).
+    expense_filters = []
+    if start_dt:
+        expense_filters.append(PlatformExpense.purchase_date >= start_dt.replace(tzinfo=None))
+    if end_dt:
+        expense_filters.append(PlatformExpense.purchase_date <= end_dt.replace(tzinfo=None))
+    expense_q = select(func.coalesce(func.sum(PlatformExpense.amount), 0)).where(*expense_filters)
+    expense_result = await db.execute(expense_q)
+    total_platform_expenses = float(expense_result.scalar() or 0)
+
+    # 3. Total Liability: Sum of all wallet balances (credit owed to users)
     liability_q = select(func.coalesce(func.sum(Wallet.balance), 0))  # type: ignore
     liability_result = await db.execute(liability_q)
     total_liability = float(liability_result.scalar() or 0)
@@ -360,7 +370,34 @@ async def get_admin_overview(
     cost_result = await db.execute(cost_q)
     total_user_charges = float(cost_result.scalar() or 0)
 
+    client_revenue_q = (
+        select(func.coalesce(func.sum(SMSMessage.cost), 0))
+        .join(Organization, SMSMessage.organization_id == Organization.id)
+        .where(
+            SMSMessage.cost.is_not(None),
+            SMSMessage.is_refunded == False,
+            Organization.accounting_class == "client",
+            *([SMSMessage.created_at >= start_dt] if start_dt else []),
+            *([SMSMessage.created_at <= end_dt] if end_dt else []),
+        )
+    )
+    client_revenue_result = await db.execute(client_revenue_q)
+    client_message_revenue = float(client_revenue_result.scalar() or 0)
 
+
+
+    internal_cost_filters = [
+        SMSMessage.cost.is_not(None),
+        SMSMessage.is_refunded == False,
+        Organization.accounting_class == "internal",
+    ]
+    if start_dt:
+        internal_cost_filters.append(SMSMessage.created_at >= start_dt)
+    if end_dt:
+        internal_cost_filters.append(SMSMessage.created_at <= end_dt)
+    internal_cost_q = select(func.coalesce(func.sum(SMSMessage.cost), 0)).join(Organization, SMSMessage.organization_id == Organization.id).where(*internal_cost_filters)
+    internal_cost_result = await db.execute(internal_cost_q)
+    internal_usage_cost = float(internal_cost_result.scalar() or 0)
 
     # 5. Platform-wide message counts
     msg_filters = []
@@ -407,7 +444,7 @@ async def get_admin_overview(
     refunded_count = int(refunded_result.scalar() or 0)
     
     billable_messages = total_messages - refunded_count
-    estimated_profit = total_user_charges - (billable_messages * 0.031)
+    estimated_profit = client_message_revenue - (billable_messages * 0.031) - total_platform_expenses
 
     # 6. Total active organizations
     from app.db.models import Organization
@@ -520,6 +557,9 @@ async def get_admin_overview(
             "total_revenue": round(total_revenue, 2),
             "total_liability": round(total_liability, 2),
             "total_network_cost": round(total_user_charges, 4),
+            "client_message_revenue": round(client_message_revenue, 4),
+            "platform_expenses": round(total_platform_expenses, 2),
+            "internal_usage_cost": round(internal_usage_cost, 4),
             "estimated_profit": round(estimated_profit, 2),
             "distribution": {
                 "subscription": float(dist_row.sub or 0),

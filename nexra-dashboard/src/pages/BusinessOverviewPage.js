@@ -61,8 +61,8 @@ export const BusinessOverviewPage = () => {
             <!-- KPI Cards -->
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <${AdminStatCard}
-                    label="Total Revenue" value=${financials.total_revenue} prefix="GH₵ "
-                    sub="All-time user top-ups" icon="trending-up"
+                    label="Client Revenue" value=${financials.total_revenue} prefix="GH₵ "
+                    sub="Recorded client top-ups" icon="trending-up"
                     colorBg="bg-emerald-50 dark:bg-emerald-900/20" colorIcon="text-emerald-600 dark:text-emerald-400"
                 />
                 <${AdminStatCard}
@@ -79,6 +79,16 @@ export const BusinessOverviewPage = () => {
                     label="Est. Net Profit" value=${financials.estimated_profit} prefix="GH₵ "
                     sub="Revenue minus costs" icon="briefcase"
                     colorBg="bg-blue-50 dark:bg-blue-900/20" colorIcon="text-blue-600 dark:text-blue-400"
+                />
+                <${AdminStatCard}
+                    label="Platform Expenses" value=${financials.platform_expenses} prefix="GH₵ "
+                    sub="Arkesel and operating spend" icon="credit-card"
+                    colorBg="bg-rose-50 dark:bg-rose-900/20" colorIcon="text-rose-600 dark:text-rose-400"
+                />
+                <${AdminStatCard}
+                    label="Internal Usage Cost" value=${financials.internal_usage_cost} prefix="GH₵ "
+                    sub="Internal/test account messaging" icon="send"
+                    colorBg="bg-slate-100 dark:bg-midnight-800" colorIcon="text-slate-600 dark:text-slate-300"
                 />
             </div>
 

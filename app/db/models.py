@@ -93,6 +93,7 @@ class Organization(Base):
     
     plan_id: Mapped[int] = mapped_column(Integer, ForeignKey("subscription_plans.id"))
     custom_sms_rate: Mapped[Optional[float]] = mapped_column(Numeric(10, 4), nullable=True)
+    accounting_class: Mapped[str] = mapped_column(String(20), default="client", index=True)  # client, internal, test
     
     # Relationships
     plan = relationship("SubscriptionPlan", back_populates="organizations")
@@ -363,6 +364,23 @@ class BillingLedger(Base):
     organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"), index=True)
 
     organization = relationship("Organization", back_populates="ledger_entries")
+
+class PlatformExpense(Base):
+    """Cash expenses paid by the platform outside client wallets."""
+    __tablename__ = "platform_expenses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    amount: Mapped[float] = mapped_column(Numeric(12, 4))
+    currency: Mapped[str] = mapped_column(String(3), default="GHS")
+    vendor: Mapped[str] = mapped_column(String(100), index=True)
+    expense_type: Mapped[str] = mapped_column(String(50), default="provider_credits", index=True)
+    invoice_reference: Mapped[Optional[str]] = mapped_column(String(150), nullable=True, index=True)
+    invoice_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    purchase_date: Mapped[datetime] = mapped_column(DateTime, index=True)
+    credits_purchased: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_by: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 # --- SMPP INFRASTRUCTURE ---
 
