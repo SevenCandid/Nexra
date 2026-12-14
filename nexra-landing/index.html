@@ -489,6 +489,72 @@
         </div>
     </section>
 
+    <!-- How NEXRA works motion demo -->
+    <section class="workflow-demo-section px-4 py-20 sm:px-6 lg:px-8" aria-labelledby="workflow-demo-title">
+        <div class="workflow-demo-shell mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white p-5 shadow-[0_24px_80px_rgba(15,23,42,.12)] sm:p-8 lg:p-10">
+            <div class="grid items-center gap-10 lg:grid-cols-[.72fr_1.28fr] lg:gap-16">
+                <div>
+                    <span class="workflow-eyebrow">See it in motion</span>
+                    <h2 id="workflow-demo-title" class="mt-4 text-3xl font-black leading-tight tracking-tight text-slate-950 sm:text-4xl">Bulk SMS without the busywork.</h2>
+                    <p class="mt-4 max-w-md text-sm leading-7 text-slate-500 sm:text-base">From your contact list to live delivery updates, NEXRA keeps every step clear and in one place.</p>
+                    <div class="workflow-steps mt-7" aria-label="SMS sending steps">
+                        <div class="workflow-step is-step-1"><span>01</span><strong>Create campaign</strong><small>Start with a clear campaign name</small></div>
+                        <div class="workflow-step is-step-2"><span>02</span><strong>Choose Sender ID</strong><small>Send from your approved identity</small></div>
+                        <div class="workflow-step is-step-3"><span>03</span><strong>Select contacts</strong><small>Upload or choose a group</small></div>
+                        <div class="workflow-step is-step-4"><span>04</span><strong>Write your message</strong><small>Personalize in seconds</small></div>
+                        <div class="workflow-step is-step-5"><span>05</span><strong>Review and send</strong><small>Confirm credits and recipients</small></div>
+                        <div class="workflow-step is-step-6"><span>06</span><strong>Track delivery</strong><small>Watch results update live</small></div>
+                    </div>
+                </div>
+
+                <div class="workflow-stage" aria-label="Animated NEXRA SMS workflow preview">
+                    <div class="workflow-stage-topbar"><span class="workflow-dot"></span><span class="workflow-dot"></span><span class="workflow-dot"></span><span class="ml-2">NEXRA workspace</span><span class="workflow-live">LIVE DEMO</span></div>
+                    <div class="workflow-panels">
+                        <div class="workflow-panel workflow-panel-1">
+                            <div class="workflow-panel-heading"><span class="workflow-icon workflow-icon-blue">01</span><div><strong>Create campaign</strong><small>Give your broadcast a name</small></div></div>
+                            <div class="workflow-field-label">Campaign name</div><div class="workflow-input active-input">December customer update <span class="workflow-caret"></span></div>
+                            <div class="workflow-mini-button workflow-blue-button">Continue</div>
+                            <span class="workflow-cursor cursor-one" aria-hidden="true"></span>
+                        </div>
+                        <div class="workflow-panel workflow-panel-2">
+                            <div class="workflow-panel-heading"><span class="workflow-icon workflow-icon-violet">02</span><div><strong>Choose Sender ID</strong><small>Who is sending this message?</small></div></div>
+                            <div class="workflow-select active-select"><span>NEXRA</span><b>v</b></div>
+                            <div class="workflow-sender-option"><span class="workflow-avatar">N</span><span><b>NEXRA</b><small>Approved Sender ID</small></span><i>Selected</i></div>
+                            <div class="workflow-mini-button workflow-violet-button">Continue</div>
+                            <span class="workflow-cursor cursor-two" aria-hidden="true"></span>
+                        </div>
+                        <div class="workflow-panel workflow-panel-3">
+                            <div class="workflow-panel-heading"><span class="workflow-icon workflow-icon-cyan">03</span><div><strong>Select contacts</strong><small>Who should receive this?</small></div></div>
+                            <div class="workflow-contact-row"><span class="workflow-avatar">A</span><span><b>Customers - Ghana</b><small>2,480 contacts</small></span><i>Selected</i></div>
+                            <div class="workflow-contact-row muted"><span class="workflow-avatar">R</span><span><b>Retail partners</b><small>840 contacts</small></span><i>Available</i></div>
+                            <div class="workflow-progress"><span style="width: 64%"></span></div><small class="workflow-caption">Contact list ready</small>
+                            <span class="workflow-cursor cursor-three" aria-hidden="true"></span>
+                        </div>
+                        <div class="workflow-panel workflow-panel-4">
+                            <div class="workflow-panel-heading"><span class="workflow-icon workflow-icon-violet">04</span><div><strong>Write your message</strong><small>Keep it short and clear</small></div></div>
+                            <div class="workflow-message-box">Hello <span class="workflow-highlight">{first_name}</span>, your NEXRA update is ready. Thank you for staying connected.</div>
+                            <div class="workflow-message-meta"><span>SMS</span><span>92 / 160 characters</span></div>
+                            <div class="workflow-mini-button workflow-violet-button">Message looks good</div>
+                            <span class="workflow-cursor cursor-four" aria-hidden="true"></span>
+                        </div>
+                        <div class="workflow-panel workflow-panel-5">
+                            <div class="workflow-panel-heading"><span class="workflow-icon workflow-icon-amber">05</span><div><strong>Review and send</strong><small>One final check</small></div></div>
+                            <div class="workflow-summary"><span>Recipients</span><b>2,480</b><span>Sender ID</span><b>NEXRA</b><span>Estimated credits</span><b>2,480</b></div>
+                            <div class="workflow-send-button"><span class="workflow-send-plane">&gt;</span> Send campaign</div>
+                            <span class="workflow-cursor cursor-five" aria-hidden="true"></span>
+                        </div>
+                        <div class="workflow-panel workflow-panel-6">
+                            <div class="workflow-panel-heading"><span class="workflow-icon workflow-icon-green">06</span><div><strong>Track delivery</strong><small>Your campaign is on its way</small></div></div>
+                            <div class="workflow-delivery-number">2,480 <small>messages processed</small></div>
+                            <div class="workflow-status-list"><span><i class="status-green"></i>Delivered <b>2,431</b></span><span><i class="status-blue"></i>Submitted <b>42</b></span><span><i class="status-red"></i>Not delivered <b>7</b></span></div>
+                        </div>
+                    </div>
+                    <div class="workflow-timeline" aria-hidden="true"><span class="workflow-timeline-fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Features Section -->
     <section class="py-16 px-4" id="features">
         <div class="max-w-6xl mx-auto">
