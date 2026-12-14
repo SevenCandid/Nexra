@@ -379,6 +379,65 @@ function setupSmoothScroll() {
     });
 }
 
+const PUBLIC_API_URL = 'https://nexra-api.onrender.com/api/v1';
+
+function trackLandingEvent(eventName, metadata = {}) {
+    const payload = JSON.stringify({
+        event_name: eventName,
+        path: window.location.pathname,
+        referrer: document.referrer || null,
+        metadata,
+    });
+
+    try {
+        if (navigator.sendBeacon) {
+            const accepted = navigator.sendBeacon(
+                `${PUBLIC_API_URL}/public/events`,
+                new Blob([payload], { type: 'application/json' })
+            );
+            if (accepted) return;
+        }
+        fetch(`${PUBLIC_API_URL}/public/events`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload,
+            keepalive: true,
+        }).catch(() => {});
+    } catch (_) {
+        // Analytics must never interfere with landing page navigation.
+    }
+}
+
+function setupLandingAnalytics() {
+    document.querySelectorAll('[data-link="#/register"]').forEach((element) => {
+        element.addEventListener('click', () => trackLandingEvent('landing_get_started', {
+            source: element.closest('nav') ? 'navigation' : 'cta',
+        }));
+    });
+    document.querySelectorAll('[data-link="#/login"]').forEach((element) => {
+        element.addEventListener('click', () => trackLandingEvent('landing_sign_in', {
+            source: element.closest('nav') ? 'navigation' : 'cta',
+        }));
+    });
+    document.querySelectorAll('a[href="#support-mission"]').forEach((element) => {
+        element.addEventListener('click', () => trackLandingEvent('landing_support_us', { source: 'navigation' }));
+    });
+}
+
+async function applySeasonalSetting() {
+    try {
+        const response = await fetch(`${PUBLIC_API_URL}/public/settings`);
+        if (response.ok) {
+            const settings = await response.json();
+            if (settings.seasonal_experience === false) {
+                document.body.classList.add('seasonal-disabled');
+            }
+        }
+    } catch (_) {
+        // Keep seasonal visuals enabled if the optional setting is unavailable.
+    }
+}
+
 // ============================================================================
 // Initialize
 // ============================================================================
@@ -406,6 +465,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Setup smooth scroll
     setupSmoothScroll();
+    setupLandingAnalytics();
+    applySeasonalSetting();
 
     // ============================================================================
     // Conversion Tracking & Interactive Features

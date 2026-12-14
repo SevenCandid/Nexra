@@ -1,5 +1,6 @@
-import { html } from '../utils/htm.js';
+import { html, useEffect, useState } from '../utils/htm.js';
 import { Icon } from './ui/Icon.js';
+import apiClient from '../api/client.js';
 
 const ornaments = [
     { left: '18%', top: '24%', color: 'bg-amber-300', delay: '0s' },
@@ -8,7 +9,18 @@ const ornaments = [
     { left: '76%', top: '63%', color: 'bg-amber-200', delay: '-.6s' },
 ];
 
-export const HolidayHero = () => html`
+export const HolidayHero = () => {
+    const [enabled, setEnabled] = useState(true);
+
+    useEffect(() => {
+        apiClient.get('/public/settings')
+            .then((response) => setEnabled(response.data?.seasonal_experience !== false))
+            .catch(() => {});
+    }, []);
+
+    if (!enabled) return null;
+
+    return html`
     <div className="nexra-holiday-hero relative overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] border border-emerald-300/20 dark:border-emerald-200/10 shadow-xl shadow-emerald-950/10 min-h-[184px] sm:min-h-[210px]">
         <style>
             ${`@keyframes nexra-hero-glow {
@@ -80,3 +92,4 @@ export const HolidayHero = () => html`
         </div>
     </div>
 `;
+};

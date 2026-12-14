@@ -515,6 +515,27 @@ class SystemAnnouncement(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     created_by: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
+class PlatformSetting(Base):
+    """Small key/value store for platform-controlled public experience settings."""
+    __tablename__ = "platform_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    key: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    value: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_by: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+class LandingEvent(Base):
+    """Anonymous conversion events captured from the public landing page."""
+    __tablename__ = "landing_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    event_name: Mapped[str] = mapped_column(String(80), index=True)
+    path: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    referrer: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    event_metadata: Mapped[dict] = mapped_column("metadata", JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
 class BugReport(Base):
     """Bug reports and issues submitted by users."""
     __tablename__ = "bug_reports"

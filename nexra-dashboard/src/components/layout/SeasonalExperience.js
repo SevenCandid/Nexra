@@ -1,4 +1,5 @@
-import { html } from '../../utils/htm.js';
+import { html, useEffect, useState } from '../../utils/htm.js';
+import apiClient from '../../api/client.js';
 
 const snowflakes = [
     { left: '4%', size: 9, delay: '-2s', duration: '12s', opacity: 0.42 },
@@ -13,10 +14,17 @@ const snowflakes = [
 ];
 
 export const SeasonalExperience = () => {
+    const [enabled, setEnabled] = useState(true);
     const month = new Date().getMonth();
     const isFestiveSeason = month === 10 || month === 11 || month === 0;
 
-    if (!isFestiveSeason) return null;
+    useEffect(() => {
+        apiClient.get('/public/settings')
+            .then((response) => setEnabled(response.data?.seasonal_experience !== false))
+            .catch(() => {});
+    }, []);
+
+    if (!isFestiveSeason || !enabled) return null;
 
     return html`
         <div className="contents">

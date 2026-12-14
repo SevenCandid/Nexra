@@ -9,12 +9,17 @@ from app.api import deps
 from app.db.database import get_db
 from app.db.models import (
     User, SMSMessage, AdminAuditLog, SystemAnnouncement, 
-    Organization, SMPPAccount
+    Organization, SMPPAccount, PlatformSetting, LandingEvent
 )
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Optional
+from pydantic import BaseModel
 
 router = APIRouter()
+
+
+class SeasonalSettingUpdate(BaseModel):
+    enabled: bool
 
 PRIORITY_ORDER = {
     "critical": 4,
@@ -38,6 +43,67 @@ def _sort_announcements(announcements):
         ),
         reverse=True,
     )
+
+
+@router.get("/settings")
+async def get_admin_settings(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin),
+):
+    result = await db.execute(
+        select(PlatformSetting).where(PlatformSetting.key == "seasonal_experience")
+    )
+    setting = result.scalar_one_or_none()
+    enabled = True if setting is None else bool((setting.value or {}).get("enabled", True))
+    return {"seasonal_experience": enabled}
+
+
+@router.put("/settings/seasonal")
+async def update_seasonal_setting(
+    payload: SeasonalSettingUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin),
+):
+    result = await db.execute(
+        select(PlatformSetting).where(PlatformSetting.key == "seasonal_experience")
+    )
+    setting = result.scalar_one_or_none()
+    if setting is None:
+        setting = PlatformSetting(key="seasonal_experience", value={})
+        db.add(setting)
+
+    setting.value = {"enabled": payload.enabled}
+    setting.updated_by = current_user.id
+    setting.updated_at = datetime.utcnow()
+    await deps.log_admin_action(
+        db,
+        current_user,
+        "update_platform_setting",
+        "platform_setting",
+        "seasonal_experience",
+        {"enabled": payload.enabled},
+    )
+    await db.commit()
+    return {"seasonal_experience": payload.enabled}
+
+
+@router.get("/landing-events/summary")
+async def get_landing_event_summary(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin),
+):
+    cutoff = datetime.utcnow() - timedelta(days=30)
+    result = await db.execute(
+        select(LandingEvent.event_name, func.count(LandingEvent.id))
+        .where(LandingEvent.created_at >= cutoff)
+        .group_by(LandingEvent.event_name)
+    )
+    counts = {name: int(count) for name, count in result.all()}
+    return {
+        "window_days": 30,
+        "counts": counts,
+        "total": sum(counts.values()),
+    }
 
 # --- USERS ---
 

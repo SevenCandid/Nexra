@@ -3,7 +3,6 @@ import { useAuth, useToast } from '../../context/index.js';
 import { API_BASE_URL } from '../../api/client.js';
 import { CommandPalette } from './CommandPalette.js';
 import { AdminSidebar, MobileHeader, BottomNav } from './index.js';
-import { Card, Icon, Button } from '../ui/index.js';
 import { BusinessOverviewPage } from '../../pages/BusinessOverviewPage.js';
 import { AdminBugsPage } from '../../pages/AdminBugsPage.js';
 import { AdminUsersPage } from '../../pages/AdminUsersPage.js';
@@ -18,6 +17,7 @@ import { AdminRegisterPage } from '../../pages/AdminRegisterPage.js';
 import { AdminTransactionsPage } from '../../pages/AdminTransactionsPage.js';
 import { GlobalSearchPage } from '../../pages/GlobalSearchPage.js';
 import { PricingManagementPage } from '../../pages/PricingManagementPage.js';
+import { AdminSettingsPage } from '../../pages/AdminSettingsPage.js';
 
 export const AdminApp = () => {
     const { user, loading, logout } = useAuth();
@@ -102,25 +102,7 @@ export const AdminApp = () => {
             case 'announcements': return html`<${AnnouncementsPage} />`;
             case 'health': return html`<${SystemHealthPage} />`;
             case 'bugs': return html`<${AdminBugsPage} />`;
-            case 'settings': return html`
-                <div className="p-4 space-y-4">
-                    <${Card} className="p-6">
-                        <div className="flex items-center gap-4 mb-6">
-                            <div className="w-16 h-16 rounded-2xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center text-xl font-black text-primary-600">
-                                ${user?.full_name?.charAt(0)}
-                            </div>
-                            <div>
-                                <h2 className="text-xl font-bold dark:text-white">${user.full_name}</h2>
-                                <p className="text-sm text-gray-500 uppercase tracking-widest font-bold">${user.role}</p>
-                            </div>
-                        </div>
-                        <${Button} variant="danger" className="w-full" onClick=${logout}>
-                            <${Icon} name="log-out" size=${18} />
-                            Sign Out
-                        </${Button}>
-                    </${Card}>
-                </div>
-            `;
+            case 'settings': return html`<${AdminSettingsPage} />`;
             default: return html`<${AdminApprovalPage} />`;
         }
     };

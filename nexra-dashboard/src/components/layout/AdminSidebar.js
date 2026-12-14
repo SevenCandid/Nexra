@@ -149,6 +149,15 @@ export const AdminSidebar = ({ currentPage, onNavigate }) => {
                         <${Icon} name="activity" size=${20} />
                         <span>System Health</span>
                     </button>
+                    <button
+                        onClick=${() => onNavigate('settings')}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${currentPage === 'settings'
+                            ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-bold'
+                            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}"
+                    >
+                        <${Icon} name="settings" size=${20} />
+                        <span>Admin Settings</span>
+                    </button>
                 </div>
             </nav>
             
