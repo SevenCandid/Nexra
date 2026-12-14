@@ -10,7 +10,8 @@ export const MobileNav = ({ currentPage, onNavigate, onReportIssue, isVisible = 
         { id: 'campaigns', label: 'Campaigns', icon: 'send' },
         { id: 'contacts', label: 'Contacts', icon: 'users' },
         { id: 'sender-ids', label: 'Sender ID', icon: 'pen-tool' },
-        { id: 'messages', label: 'Messages', icon: 'message-square' }
+        { id: 'messages', label: 'Messages', icon: 'message-square' },
+        { id: 'review', label: 'Review', icon: 'star', isReview: true }
     ];
 
     return html`
@@ -20,7 +21,7 @@ export const MobileNav = ({ currentPage, onNavigate, onReportIssue, isVisible = 
                     <button
                         key=${item.id}
                         onClick=${() => onNavigate(item.id)}
-                        className="flex-1 min-w-[3.5rem] flex flex-col items-center py-1.5 rounded-xl transition-all ${currentPage === item.id ? 'text-primary-600 dark:text-primary-400 bg-primary-50/50 dark:bg-primary-900/20 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-midnight-900/30'}"
+                        className="flex-1 min-w-[3.5rem] flex flex-col items-center py-1.5 rounded-xl transition-all ${item.isReview ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20' : currentPage === item.id ? 'text-primary-600 dark:text-primary-400 bg-primary-50/50 dark:bg-primary-900/20 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-midnight-900/30'}"
                     >
                         <${Icon} name=${item.icon} size=${18} />
                         <span className="text-[9px] mt-0.5 font-bold uppercase tracking-wider">${item.label}</span>

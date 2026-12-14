@@ -15,6 +15,7 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
         { id: 'messages', label: 'Messages', icon: 'message-square' },
         { id: 'pricing', label: 'Wallet & Credits', icon: 'credit-card' },
         { id: 'settings', label: 'Settings', icon: 'settings' },
+        { id: 'review', label: 'Review NEXRA', icon: 'star', isReview: true },
         { id: 'report-issue', label: 'Report Issue', icon: 'alert-triangle', isReport: true }
     ];
 
@@ -35,7 +36,9 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
                         onClick=${() => item.isReport ? handleReportIssue() : onNavigate(item.id)}
                         className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${item.isReport
             ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
-            : currentPage === item.id
+            : item.isReview
+                ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20'
+                : currentPage === item.id
                 ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-medium'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}"
                     >
@@ -66,13 +69,6 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
                 >
                     <${Icon} name="code" size=${20} />
                     <span>API Docs</span>
-                </button>
-                <button
-                    onClick=${() => onNavigate('review')}
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${currentPage === 'review' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400' : ''}"
-                >
-                    <${Icon} name="star" size=${20} />
-                    <span>Review NEXRA</span>
                 </button>
             </div>
         </aside>
