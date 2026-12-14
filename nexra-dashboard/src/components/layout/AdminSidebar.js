@@ -141,6 +141,15 @@ export const AdminSidebar = ({ currentPage, onNavigate }) => {
                         <span>Announcements</span>
                     </button>
                     <button
+                        onClick=${() => onNavigate('reviews')}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${currentPage === 'reviews'
+                            ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-bold'
+                            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}"
+                    >
+                        <${Icon} name="message-circle" size=${20} />
+                        <span>Client Reviews</span>
+                    </button>
+                    <button
                         onClick=${() => onNavigate('health')}
                         className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${currentPage === 'health'
                             ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-bold'

@@ -18,6 +18,7 @@ import { AdminTransactionsPage } from '../../pages/AdminTransactionsPage.js';
 import { GlobalSearchPage } from '../../pages/GlobalSearchPage.js';
 import { PricingManagementPage } from '../../pages/PricingManagementPage.js';
 import { AdminSettingsPage } from '../../pages/AdminSettingsPage.js';
+import { ReviewsPage } from '../../pages/ReviewsPage.js';
 
 export const AdminApp = () => {
     const { user, loading, logout } = useAuth();
@@ -103,6 +104,7 @@ export const AdminApp = () => {
             case 'health': return html`<${SystemHealthPage} />`;
             case 'bugs': return html`<${AdminBugsPage} />`;
             case 'settings': return html`<${AdminSettingsPage} />`;
+            case 'reviews': return html`<${ReviewsPage} />`;
             default: return html`<${AdminApprovalPage} />`;
         }
     };
@@ -122,6 +124,7 @@ export const AdminApp = () => {
             case 'health': return 'System Health';
             case 'bugs': return 'Bug Reports';
             case 'settings': return 'Admin Settings';
+            case 'reviews': return 'Client Reviews';
             default: return 'Admin Console';
         }
     }

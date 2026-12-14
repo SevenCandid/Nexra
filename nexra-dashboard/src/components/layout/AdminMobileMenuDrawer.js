@@ -108,6 +108,10 @@ export const AdminMobileMenuDrawer = ({ isOpen, onClose, currentPage, onNavigate
                                 <${Icon} name="megaphone" size=${20} />
                                 <span>Announcements</span>
                             </button>
+                            <button onClick=${() => handleNavigate('reviews')} className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${currentPage === 'reviews' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 font-bold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-midnight-900'}">
+                                <${Icon} name="message-circle" size=${20} />
+                                <span>Client Reviews</span>
+                            </button>
                             <button onClick=${() => handleNavigate('health')} className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${currentPage === 'health' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 font-bold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-midnight-900'}">
                                 <${Icon} name="activity" size=${20} />
                                 <span>System Health</span>

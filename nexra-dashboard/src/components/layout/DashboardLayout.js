@@ -11,6 +11,7 @@ import { AnnouncementBanner } from './AnnouncementBanner.js';
 import { SeasonalExperience } from './SeasonalExperience.js';
 import { CommandPalette } from '../ui/CommandPalette.js';
 import { Icon } from '../ui/Icon.js';
+import { FeedbackModal } from '../FeedbackModal.js';
 
 export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     const { logout } = useAuth();
@@ -19,6 +20,7 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     const [notifications, setNotifications] = useState([]);
     const [isQuickSendOpen, setIsQuickSendOpen] = useState(false);
     const [isBugReportOpen, setIsBugReportOpen] = useState(false);
+    const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
     const [headerOverride, setHeaderOverride] = useState(null);
     const [isNavVisible, setIsNavVisible] = useState(true);
     const [lastScrollY, setLastScrollY] = useState(0);
@@ -86,6 +88,14 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
         return () => clearInterval(interval);
     }, []);
 
+    useEffect(() => {
+        if (!user) return;
+        const dismissedUntil = Number(localStorage.getItem('nexra_feedback_dismissed_until') || 0);
+        if (dismissedUntil > Date.now()) return;
+        const timer = setTimeout(() => setIsFeedbackOpen(true), 5000);
+        return () => clearTimeout(timer);
+    }, [user]);
+
     const fetchWallet = async () => {
         try {
             const res = await apiClient.get('/billing/balance');
@@ -140,6 +150,7 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
         'api-docs': { title: 'Developer API', subtitle: 'Integrate NEXRA into your own applications' },
         'admin-reports': { title: 'Business Overview', subtitle: 'Platform-wide financial health and metrics' },
         'admin-transactions': { title: 'Transaction Ledger', subtitle: 'All Paystack payments and admin-credited transactions' },
+        review: { title: 'Review NEXRA', subtitle: 'Share your experience with the platform' },
     };
 
     const routeKey = currentPage === 'sender-ids' && window.location.hash.includes('/verify/')
@@ -235,6 +246,12 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
                 <${ReportBugModal}
                     isOpen=${isBugReportOpen}
                     onClose=${() => setIsBugReportOpen(false)}
+                />
+
+                <${FeedbackModal}
+                    isOpen=${isFeedbackOpen}
+                    onClose=${() => setIsFeedbackOpen(false)}
+                    onSubmitted=${() => setIsFeedbackOpen(false)}
                 />
 
                 <${CommandPalette} />

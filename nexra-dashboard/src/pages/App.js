@@ -20,6 +20,7 @@ import { SettingsPage } from './SettingsPage.js';
 import { HelpPage } from './HelpPage.js';
 import { APIDocsPage } from './APIDocsPage.js';
 import { DocsPage } from './DocsPage.js';
+import { ReviewPage } from './ReviewPage.js';
 
 export const App = () => {
     const { user, loading } = useAuth();
@@ -77,6 +78,8 @@ export const App = () => {
                 return html`<${APIDocsPage} />`;
             case 'docs':
                 return html`<${DocsPage} />`;
+            case 'review':
+                return html`<${ReviewPage} />`;
             default:
                 return html`<${DashboardPage} />`;
         }

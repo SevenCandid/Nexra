@@ -91,6 +91,10 @@ export const Header = ({ user, balance, onLogout, title, subtitle, onBack, onQui
                                 <${Icon} name="help-circle" size=${16} className="text-gray-400 dark:text-midnight-500" />
                                 Help & Support
                             </a>
+                            <a href="#/review" className="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 dark:text-midnight-200 hover:bg-gray-50 dark:hover:bg-midnight-800 transition-colors">
+                                <${Icon} name="star" size=${16} className="text-amber-400" />
+                                Review NEXRA
+                            </a>
                             <button onClick=${onReportIssue} className="flex w-full items-center gap-2 px-4 py-3 text-sm text-gray-700 dark:text-midnight-200 hover:bg-gray-50 dark:hover:bg-midnight-800 text-left transition-colors">
                                 <${Icon} name="bug" size=${16} className="text-rose-400 dark:text-rose-500" />
                                 Report a Bug
@@ -216,6 +220,14 @@ export const Header = ({ user, balance, onLogout, title, subtitle, onBack, onQui
                             >
                                 <${Icon} name="help-circle" size=${16} className="text-gray-400 dark:text-midnight-500" />
                                 Help & Support
+                            </a>
+                            <a
+                                href="#/review"
+                                className="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 dark:text-midnight-200 hover:bg-gray-50 dark:hover:bg-midnight-800 transition-colors"
+                                role="menuitem"
+                            >
+                                <${Icon} name="star" size=${16} className="text-amber-400" />
+                                Review NEXRA
                             </a>
                             <button
                                 onClick=${onReportIssue}

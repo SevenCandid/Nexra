@@ -62,6 +62,13 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
                     <span>API Docs</span>
                 </button>
                 <button
+                    onClick=${() => onNavigate('review')}
+                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${currentPage === 'review' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400' : ''}"
+                >
+                    <${Icon} name="star" size=${20} />
+                    <span>Review NEXRA</span>
+                </button>
+                <button
                     onClick=${onReportIssue}
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors mt-2"
                 >
