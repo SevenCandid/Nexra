@@ -5,6 +5,9 @@ import { useAuth } from '../../contexts/AuthContext.js';
 
 export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
     const { user } = useAuth();
+    const handleReportIssue = () => {
+        if (typeof onReportIssue === 'function') onReportIssue();
+    };
     const navItems = [
         { id: 'dashboard', label: 'Pulse', icon: 'home' },
         { id: 'campaigns', label: 'Campaigns', icon: 'send' },
@@ -29,7 +32,7 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
                 ${navItems.map((item) => html`
                     <button
                         key=${item.id}
-                        onClick=${() => item.isReport ? onReportIssue() : onNavigate(item.id)}
+                        onClick=${() => item.isReport ? handleReportIssue() : onNavigate(item.id)}
                         className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${item.isReport
             ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
             : currentPage === item.id

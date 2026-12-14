@@ -2,6 +2,9 @@ import { html } from '../../utils/htm.js';
 import { Icon } from '../ui/Icon.js';
 
 export const MobileNav = ({ currentPage, onNavigate, onReportIssue, isVisible = true }) => {
+    const handleReportIssue = () => {
+        if (typeof onReportIssue === 'function') onReportIssue();
+    };
     const navItems = [
         { id: 'dashboard', label: 'Pulse', icon: 'home' },
         { id: 'campaigns', label: 'Campaigns', icon: 'send' },
@@ -25,7 +28,7 @@ export const MobileNav = ({ currentPage, onNavigate, onReportIssue, isVisible = 
                 `)}
                 <button
                     type="button"
-                    onClick=${onReportIssue}
+                    onClick=${handleReportIssue}
                     aria-label="Report an issue"
                     title="Report an issue"
                     className="flex-1 min-w-[3.5rem] flex flex-col items-center py-1.5 rounded-xl transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
