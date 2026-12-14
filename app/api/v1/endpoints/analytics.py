@@ -447,7 +447,6 @@ async def get_admin_overview(
     estimated_profit = client_message_revenue - (billable_messages * 0.031) - total_platform_expenses
 
     # 6. Total active organizations
-    from app.db.models import Organization
     orgs_q = select(func.count(Organization.id)).where(Organization.is_active == True)  # type: ignore
     orgs_result = await db.execute(orgs_q)
     total_orgs = int(orgs_result.scalar() or 0)
