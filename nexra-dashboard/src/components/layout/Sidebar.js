@@ -11,7 +11,8 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
         { id: 'contacts', label: 'Contacts', icon: 'users' },
         { id: 'messages', label: 'Messages', icon: 'message-square' },
         { id: 'pricing', label: 'Wallet & Credits', icon: 'credit-card' },
-        { id: 'settings', label: 'Settings', icon: 'settings' }
+        { id: 'settings', label: 'Settings', icon: 'settings' },
+        { id: 'report-issue', label: 'Report Issue', icon: 'alert-triangle', isReport: true }
     ];
 
     // Admin Reports link moved to dedicated admin.js dashboard
@@ -28,10 +29,12 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
                 ${navItems.map((item) => html`
                     <button
                         key=${item.id}
-                        onClick=${() => onNavigate(item.id)}
-                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${currentPage === item.id
-            ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-medium'
-            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}"
+                        onClick=${() => item.isReport ? onReportIssue() : onNavigate(item.id)}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${item.isReport
+            ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
+            : currentPage === item.id
+                ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-medium'
+                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}"
                     >
                         <${Icon} name=${item.icon} size=${20} />
                         <span>${item.label}</span>
@@ -67,13 +70,6 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
                 >
                     <${Icon} name="star" size=${20} />
                     <span>Review NEXRA</span>
-                </button>
-                <button
-                    onClick=${onReportIssue}
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors mt-2"
-                >
-                    <${Icon} name="alert-triangle" size=${20} />
-                    <span>Report Issue</span>
                 </button>
             </div>
         </aside>

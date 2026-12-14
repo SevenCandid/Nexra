@@ -23,6 +23,16 @@ export const MobileNav = ({ currentPage, onNavigate, onReportIssue, isVisible = 
                         <span className="text-[9px] mt-0.5 font-bold uppercase tracking-wider">${item.label}</span>
                     </button>
                 `)}
+                <button
+                    type="button"
+                    onClick=${onReportIssue}
+                    aria-label="Report an issue"
+                    title="Report an issue"
+                    className="flex-1 min-w-[3.5rem] flex flex-col items-center py-1.5 rounded-xl transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                >
+                    <${Icon} name="alert-triangle" size=${18} />
+                    <span className="text-[9px] mt-0.5 font-bold uppercase tracking-wider">Report</span>
+                </button>
             </div>
         </nav>
     `;
