@@ -142,6 +142,11 @@
                     </a>
                 </div>
 
+                <!-- Mobile: Keep Support Us visible between the logo and menu -->
+                <a href="#support-mission" class="mobile-support-link md:hidden inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10px] font-black text-pink-600 bg-pink-50 border border-pink-100 whitespace-nowrap">
+                    <span aria-hidden="true">&#9829;</span> Support Us
+                </a>
+
                 <!-- Mobile: Hamburger -->
                 <button id="mobile-menu-btn" aria-label="Toggle menu" title="Toggle menu" class="md:hidden p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-all" onclick="toggleMobileMenu()">
                     <svg id="hamburger-icon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -247,16 +252,20 @@
             </div>
 
             <!-- Partners Section -->
-            <div class="mt-20 sm:mt-24 mb-16 px-4">
-                <p class="text-xs sm:text-sm text-slate-400 font-bold tracking-[0.2em] uppercase mb-10 text-center">
-                    Trusted By Industry Leaders
-                </p>
+            <div class="holiday-trust-panel mt-16 sm:mt-20 mb-14 px-4 py-5 sm:px-8 sm:py-6">
+                <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-4 sm:mb-3">
+                    <div class="text-center sm:text-left">
+                        <p class="text-[10px] text-emerald-700 font-black tracking-[0.2em] uppercase">Built for busy seasons</p>
+                        <p class="mt-1 text-sm sm:text-base text-slate-800 font-black">Trusted by industry leaders</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 text-center sm:text-right">Powering conversations across Ghana</p>
+                </div>
                 <div class="marquee-container relative">
                     <div
-                        class="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-slate-50 to-transparent z-20 pointer-events-none">
+                        class="absolute inset-y-0 left-0 w-12 sm:w-24 bg-gradient-to-r from-white to-transparent z-20 pointer-events-none">
                     </div>
                     <div
-                        class="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-slate-50 to-transparent z-20 pointer-events-none">
+                        class="absolute inset-y-0 right-0 w-12 sm:w-24 bg-gradient-to-l from-white to-transparent z-20 pointer-events-none">
                     </div>
                     <div class="marquee-content flex items-center justify-center gap-12 sm:gap-16">
                         <!-- Logos -->
@@ -264,20 +273,20 @@
                         <img src="assets/Telecel-Icon-Red.png" alt="Telecel" class="h-6 sm:h-8 w-auto opacity-70 hover:opacity-100 transition-all duration-300">
                         <img src="assets/airteltigo.png" alt="Airtel Tigo" class="h-6 sm:h-8 w-auto opacity-70 hover:opacity-100 transition-all duration-300">
                         
-                        <div class="flex items-center gap-2 opacity-70 hover:opacity-100 transition-all duration-300">
+                        <div class="trust-duplicate flex items-center gap-2 opacity-70 hover:opacity-100 transition-all duration-300">
                             <div class="w-6 h-6 sm:w-8 sm:h-8 bg-purple-600 rounded-lg flex items-center justify-center font-black text-white text-[8px] sm:text-[10px]">NXR</div>
                             <span class="font-bold text-slate-700 text-sm">NEXRA Pro</span>
                         </div>
                         
-                        <div class="flex items-center gap-2 opacity-70 hover:opacity-100 transition-all duration-300">
+                        <div class="trust-duplicate flex items-center gap-2 opacity-70 hover:opacity-100 transition-all duration-300">
                             <div class="w-6 h-6 sm:w-8 sm:h-8 bg-slate-900 rounded-lg flex items-center justify-center font-black text-white text-[8px] sm:text-[10px]">SVN</div>
                             <span class="font-bold text-slate-700 text-sm">S.E.V.E.N</span>
                         </div>
                         
                         <!-- Duplicates for seamless marquee -->
-                        <img src="assets/mtn.png" alt="MTN" class="h-6 sm:h-8 w-auto opacity-70 hover:opacity-100 transition-all duration-300">
-                        <img src="assets/Telecel-Icon-Red.png" alt="Telecel" class="h-6 sm:h-8 w-auto opacity-70 hover:opacity-100 transition-all duration-300">
-                        <img src="assets/airteltigo.png" alt="Airtel Tigo" class="h-6 sm:h-8 w-auto opacity-70 hover:opacity-100 transition-all duration-300">
+                        <img src="assets/mtn.png" alt="MTN" class="trust-duplicate h-6 sm:h-8 w-auto opacity-70 hover:opacity-100 transition-all duration-300">
+                        <img src="assets/Telecel-Icon-Red.png" alt="Telecel" class="trust-duplicate h-6 sm:h-8 w-auto opacity-70 hover:opacity-100 transition-all duration-300">
+                        <img src="assets/airteltigo.png" alt="Airtel Tigo" class="trust-duplicate h-6 sm:h-8 w-auto opacity-70 hover:opacity-100 transition-all duration-300">
                     </div>
                 </div>
             </div>
