@@ -11,7 +11,11 @@ export const ReviewPage = () => {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
-    useEffect(() => { apiClient.get('/reviews/featured').then(res => setFeatured(res.data || [])).catch(() => {}); }, []);
+    useEffect(() => {
+        apiClient.get('/reviews/featured')
+            .then(res => setFeatured(res.data || []))
+            .catch(() => {});
+    }, []);
 
     const submit = async (event) => {
         event.preventDefault();

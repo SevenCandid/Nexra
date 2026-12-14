@@ -8,7 +8,9 @@ export const ReviewsPage = () => {
     const [reviews, setReviews] = useState([]);
     const [loading, setLoading] = useState(true);
     const load = () => apiClient.get('/reviews/admin').then(res => setReviews(res.data || [])).catch(() => showToast('Failed to load reviews', 'error')).finally(() => setLoading(false));
-    useEffect(load, []);
+    useEffect(() => {
+        load();
+    }, []);
     const moderate = async (review, status, isPublic = review.is_public, isFeatured = review.is_featured) => {
         try { await apiClient.put(`/reviews/admin/${review.id}`, { status, is_public: isPublic, is_featured: isFeatured }); showToast('Review updated', 'success'); load(); }
         catch (err) { showToast(err.response?.data?.detail || 'Failed to update review', 'error'); }
