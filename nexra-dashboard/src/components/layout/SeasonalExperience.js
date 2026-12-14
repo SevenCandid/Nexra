@@ -68,7 +68,10 @@ export const SeasonalExperience = () => {
                     </span>
                 `)}
             </div>
-            <div className="fixed top-0 left-0 right-0 z-[45] h-0.5 pointer-events-none bg-gradient-to-r from-rose-500 via-amber-300 to-emerald-500 opacity-70 nexra-festive-glow" aria-hidden="true"></div>
+            <div className="fixed top-0 left-0 right-0 z-[45] h-1 pointer-events-none bg-gradient-to-r from-rose-500 via-amber-300 to-emerald-500 opacity-80 nexra-festive-glow" aria-hidden="true"></div>
+            <div className="fixed bottom-0 left-0 right-0 z-[45] h-1 pointer-events-none bg-gradient-to-r from-emerald-500 via-amber-300 to-rose-500 opacity-70 nexra-festive-glow" aria-hidden="true"></div>
+            <div className="fixed top-0 bottom-0 left-0 z-[45] w-1 pointer-events-none bg-gradient-to-b from-rose-500 via-amber-300 to-emerald-500 opacity-70 nexra-festive-glow" aria-hidden="true"></div>
+            <div className="fixed top-0 bottom-0 right-0 z-[45] w-1 pointer-events-none bg-gradient-to-b from-emerald-500 via-amber-300 to-rose-500 opacity-70 nexra-festive-glow" aria-hidden="true"></div>
         </div>
     `;
 };
