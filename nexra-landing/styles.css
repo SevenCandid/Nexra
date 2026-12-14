@@ -95,8 +95,19 @@ body {
 
 body.seasonal-disabled .holiday-edge-frame,
 body.seasonal-disabled .holiday-snow-layer,
-body.seasonal-disabled .holiday-landing-badge {
+body.seasonal-disabled .holiday-landing-badge,
+body.seasonal-disabled .holiday-hero-glow,
+body.seasonal-disabled .holiday-hero-snowbank,
+body.seasonal-disabled .holiday-hero-scene {
     display: none !important;
+}
+
+body.seasonal-disabled .holiday-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0f766e 100%);
+}
+
+body.seasonal-disabled .holiday-hero::before {
+    opacity: .16;
 }
 
 .holiday-trust-panel { border: 1px solid rgba(226, 232, 240, .9); border-radius: 1.35rem; background: rgba(255, 255, 255, .94); box-shadow: 0 18px 45px rgba(1, 28, 22, .16); }
