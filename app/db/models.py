@@ -571,6 +571,8 @@ class ClientReview(Base):
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
     rating: Mapped[int] = mapped_column(Integer)
     comment: Mapped[str] = mapped_column(Text)
+    display_name: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    role_title: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)  # pending, approved, rejected
     is_public: Mapped[bool] = mapped_column(Boolean, default=False)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False)

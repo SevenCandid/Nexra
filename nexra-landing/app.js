@@ -446,10 +446,10 @@ function replaceTestimonialSlide(slide, review) {
     const label = document.createElement('div');
     const name = document.createElement('h4');
     name.className = 'font-semibold text-sm leading-none text-slate-200';
-    name.textContent = review.organization_name || 'Verified NEXRA Client';
+    name.textContent = review.display_name || 'Verified NEXRA Client';
     const role = document.createElement('p');
     role.className = 'text-slate-500 text-xs mt-1';
-    role.textContent = 'NEXRA client';
+    role.textContent = review.role_title ? `${review.role_title} · Verified NEXRA client` : 'Verified NEXRA client';
     label.append(name, role);
     identity.append(initials, label);
     content.append(stars, quote, identity);
