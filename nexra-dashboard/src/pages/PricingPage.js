@@ -430,6 +430,7 @@ export const PricingPage = () => {
                                 <option value="topup">Wallet top-ups</option>
                                 <option value="plan_purchase">Plan purchases</option>
                                 <option value="subscription_refund">Plan refunds</option>
+                                <option value="plan_cancellation">Plan cancellations</option>
                                 <option value="admin_adjustment">Wallet adjustments</option>
                             </select>
                             <input type="date" value=${ledgerStartDate} onChange=${(e) => setLedgerStartDate(e.target.value)} className="rounded-lg border-gray-200 dark:border-midnight-700 bg-white dark:bg-midnight-900 text-xs px-3 py-2" />

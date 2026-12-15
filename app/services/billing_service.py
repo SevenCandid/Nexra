@@ -45,10 +45,10 @@ class BillingService:
             "slug": "starter",
             "legacy_slugs": [],
             "name": "Starter",
-            "monthly_price": Decimal("25.00"),
+            "monthly_price": Decimal("30.00"),
             "sms_rate": Decimal("0.06"),
             "max_users": 5,
-            "monthly_credits": Decimal("25.00"),
+            "monthly_credits": Decimal("30.00"),
             "pricing_model": "hybrid",
             "payg_rate_multiplier": Decimal("1.0"),
             "features": {
@@ -284,25 +284,44 @@ class BillingService:
         2. Calculate parts (1-160 = 1 part, >160 = 153 chars per part)
         3. Multiply rate by parts
         """
-        if organization and organization.custom_sms_rate is not None:
-            base_rate = Decimal(str(organization.custom_sms_rate))
-        elif organization and organization.plan:
-            base_rate = Decimal(str(organization.plan.sms_rate))
-        else:
-            logger.warning(
-                "Organization %s has no active plan; falling back to PAYG rate",
-                organization.id if organization else "unknown",
-            )
-            base_rate = await BillingService.get_payg_rate(_db)
+        rates = await BillingService.calculate_sms_cost_options(_db, message_content, organization)
+        return rates["subscription_cost"] if rates["has_subscription_rate"] else rates["payg_cost"]
 
+    @staticmethod
+    async def calculate_sms_cost_options(
+        db: AsyncSession,
+        message_content: str,
+        organization: Optional[Organization],
+    ) -> Dict[str, object]:
+        """Return separate subscription and PAYG costs for one SMS."""
         import math
         length = len(message_content) if message_content else 0
-        if length <= 160:
-            parts = 1
-        else:
-            parts = math.ceil(length / 153)
-            
-        return base_rate * parts
+        parts = 1 if length <= 160 else math.ceil(length / 153)
+        global_payg_rate = await BillingService.get_payg_rate(db)
+        custom_rate = (
+            Decimal(str(organization.custom_sms_rate))
+            if organization and organization.custom_sms_rate is not None
+            else None
+        )
+        has_subscription_rate = bool(
+            organization and organization.plan and organization.plan.pricing_model != "payg"
+        )
+        subscription_rate = (
+            custom_rate
+            if custom_rate is not None
+            else Decimal(str(organization.plan.sms_rate))
+            if has_subscription_rate
+            else global_payg_rate
+        )
+        payg_rate = custom_rate if custom_rate is not None else global_payg_rate
+        return {
+            "parts": parts,
+            "subscription_rate": subscription_rate,
+            "payg_rate": payg_rate,
+            "subscription_cost": subscription_rate * parts,
+            "payg_cost": payg_rate * parts,
+            "has_subscription_rate": has_subscription_rate,
+        }
     
     @staticmethod
     async def deduct_credits_for_sms(
@@ -311,7 +330,8 @@ class BillingService:
         sms_message_id: int,
         cost: Decimal,
         user_id: Optional[int] = None,
-        allow_payg: bool = True
+        allow_payg: bool = True,
+        force_payg: bool = False,
     ) -> Tuple[bool, str]:
         """
         Deduct credits before sending SMS.
@@ -334,7 +354,10 @@ class BillingService:
                 return False, "Wallet not found"
             
             # Check balance based on allow_payg flag
-            if allow_payg:
+            if force_payg:
+                if wallet.payg_credits < cost:
+                    return False, f"Insufficient PAYG balance. Required: {cost}, Available: {wallet.payg_credits}"
+            elif allow_payg:
                 total_balance = wallet.subscription_credits + wallet.payg_credits
                 if total_balance < cost:
                     return False, f"Insufficient balance. Required: {cost}, Available: {total_balance}"
@@ -346,7 +369,7 @@ class BillingService:
                     )
             
             # Deduct from subscription credits first and retain the exact split.
-            subscription_used = min(wallet.subscription_credits, cost)
+            subscription_used = Decimal("0") if force_payg else min(wallet.subscription_credits, cost)
             wallet_used = cost - subscription_used
             wallet.subscription_credits -= subscription_used
             wallet.payg_credits -= wallet_used
@@ -688,14 +711,6 @@ class BillingService:
                 raise ValueError("This plan is already active")
 
             price = Decimal(str(target_plan.monthly_price or 0))
-            available_before = Decimal(str(wallet.balance or 0))
-            # Require funds before replacement. A refund must never make an
-            # otherwise unaffordable purchase appear affordable.
-            if available_before < price:
-                raise ValueError(
-                    f"Insufficient wallet balance. Required: {price}, available: {available_before}"
-                )
-
             previous_plan = organization.plan
             previous_credits = Decimal(str(wallet.subscription_credits or 0))
             refund_amount = Decimal("0.0000")
@@ -710,6 +725,13 @@ class BillingService:
                 refund_amount = (
                     Decimal(str(previous_plan.monthly_price or 0)) * usage_ratio
                 ).quantize(Decimal("0.0001"))
+
+            available_before = Decimal(str(wallet.balance or 0))
+            available_for_replacement = available_before + refund_amount
+            if available_for_replacement < price:
+                raise ValueError(
+                    f"Insufficient wallet balance. Required: {price}, available after unused-credit refund: {available_for_replacement}"
+                )
 
             reference_base = f"subscription-replacement:{organization_id}:{datetime.utcnow().timestamp()}"
 
@@ -776,6 +798,89 @@ class BillingService:
         except Exception:
             await db.rollback()
             logger.exception("Subscription replacement failed for org %s", organization_id)
+            raise
+
+    @staticmethod
+    async def cancel_subscription(
+        db: AsyncSession,
+        organization_id: int,
+        user_id: Optional[int] = None,
+    ) -> Decimal:
+        """Cancel a paid plan and refund its unused subscription value."""
+        try:
+            org_result = await db.execute(
+                select(Organization)
+                .options(selectinload(Organization.plan))
+                .where(Organization.id == organization_id)
+                .with_for_update()
+            )
+            organization = org_result.scalar_one_or_none()
+            if not organization:
+                raise ValueError("Organization not found")
+            wallet_result = await db.execute(
+                select(Wallet).where(Wallet.organization_id == organization_id).with_for_update()
+            )
+            wallet = wallet_result.scalar_one_or_none()
+            if not wallet:
+                raise ValueError("Wallet not found")
+            previous_plan = organization.plan
+            previous_credits = Decimal(str(wallet.subscription_credits or 0))
+            refund_amount = Decimal("0.0000")
+            if previous_plan and previous_plan.pricing_model != "payg":
+                plan_credits = Decimal(str(previous_plan.monthly_credits or 0))
+                if plan_credits > 0 and previous_credits > 0:
+                    refund_amount = (
+                        Decimal(str(previous_plan.monthly_price or 0))
+                        * min(previous_credits / plan_credits, Decimal("1"))
+                    ).quantize(Decimal("0.0001"))
+
+            default_plan = (await db.execute(
+                select(SubscriptionPlan).where(SubscriptionPlan.slug == "payg")
+            )).scalar_one_or_none()
+            if not default_plan:
+                raise ValueError("Pay As You Go plan not found")
+
+            if refund_amount > 0:
+                wallet.payg_credits = Decimal(str(wallet.payg_credits or 0)) + refund_amount
+                wallet.balance = Decimal(str(wallet.balance or 0)) + refund_amount
+                db.add(BillingLedger(
+                    organization_id=organization_id,
+                    amount=refund_amount,
+                    type=LedgerType.CREDIT,
+                    category="subscription_refund",
+                    reference_type="subscription",
+                    reference_id=f"subscription-cancellation:{organization_id}:{datetime.utcnow().timestamp()}",
+                    credit_source="payg",
+                    description=f"{previous_plan.name} Subscription Cancellation Refund",
+                    balance_after=wallet.balance,
+                    extra_data={
+                        "previous_plan_slug": previous_plan.slug,
+                        "remaining_subscription_credits": str(previous_credits),
+                        "refund_amount": str(refund_amount),
+                    },
+                    created_by=user_id,
+                ))
+
+            wallet.subscription_credits = Decimal("0")
+            wallet.balance = wallet.payg_credits
+            organization.plan_id = default_plan.id
+            db.add(BillingLedger(
+                organization_id=organization_id,
+                amount=Decimal("0"),
+                type=LedgerType.DEBIT,
+                category="plan_cancellation",
+                reference_type="subscription",
+                reference_id=f"subscription-cancellation:{organization_id}:{datetime.utcnow().timestamp()}:event",
+                credit_source="subscription",
+                description=f"{previous_plan.name if previous_plan else 'Subscription'} Cancelled",
+                balance_after=wallet.balance,
+                extra_data={"previous_plan_slug": previous_plan.slug if previous_plan else None},
+                created_by=user_id,
+            ))
+            await db.commit()
+            return refund_amount
+        except Exception:
+            await db.rollback()
             raise
     
     @staticmethod

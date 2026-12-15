@@ -371,25 +371,13 @@ async def assign_org_plan(
     default_plan = plans["payg"]
 
     if not plan_slug or plan_slug.lower() == "none" or plan_slug.lower() == "cancel":
-        organization.plan_id = default_plan.id
-        await db.commit()
-
-        # Wipe out any remaining subscription credits when cancelling a plan
-        wallet_res = await db.execute(
-            select(Wallet).where(Wallet.organization_id == org_id)
+        refund_amount = await billing_service.cancel_subscription(
+            db, org_id, current_user.id
         )
-        wallet = wallet_res.scalar_one_or_none()
-        if wallet and wallet.subscription_credits and wallet.subscription_credits > Decimal("0"):
-            wallet.subscription_credits = Decimal("0")
-            wallet.balance = wallet.payg_credits
-            await db.commit()
-
-        # Expire only the organization to force reloading the updated plan relationship
-        db.expire(organization)
 
         await deps.log_admin_action(
             db, current_user, "cancel_plan", "organization",
-            str(org_id), {}
+            str(org_id), {"refund_amount": float(refund_amount)}
         )
         await db.commit()
         
@@ -403,8 +391,9 @@ async def assign_org_plan(
         return {
             "message": (
                 "Plan reset to Pay As You Go successfully. "
-                "Remaining credits moved to PAYG wallet."
-            )
+                "Remaining subscription value was refunded to the wallet."
+            ),
+            "refund_amount": float(refund_amount),
         }
 
     normalized_slug = PLAN_ALIASES.get(plan_slug.lower().strip(), plan_slug.lower().strip())

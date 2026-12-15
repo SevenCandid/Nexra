@@ -122,9 +122,13 @@ async def send_sms(
             db.add(new_sender)
             await db.flush()
 
-    cost = await billing_service.calculate_sms_cost(db, normalized_recipient, sms_in.message, organization)
+    costs = await billing_service.calculate_sms_cost_options(db, sms_in.message, organization)
+    subscription_cost = costs["subscription_cost"]
+    payg_cost = costs["payg_cost"]
+    has_subscription_balance = costs["has_subscription_rate"] and wallet.subscription_credits >= subscription_cost
+    required_cost = subscription_cost if has_subscription_balance else payg_cost
 
-    if (wallet.subscription_credits + wallet.payg_credits) < cost:
+    if (has_subscription_balance and wallet.subscription_credits < required_cost) or (not has_subscription_balance and wallet.payg_credits < required_cost):
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail="Insufficient credits. Please top up your wallet."
@@ -257,9 +261,13 @@ async def quick_send_sms(
         content = content.replace("{name}", display_name)
     content = content.replace("{phone_number}", normalized_recipient)
 
-    cost = await billing_service.calculate_sms_cost(db, normalized_recipient, content, organization)
+    costs = await billing_service.calculate_sms_cost_options(db, content, organization)
+    subscription_cost = costs["subscription_cost"]
+    payg_cost = costs["payg_cost"]
+    has_subscription_balance = costs["has_subscription_rate"] and wallet.subscription_credits >= subscription_cost
+    required_cost = subscription_cost if has_subscription_balance else payg_cost
 
-    if (wallet.subscription_credits + wallet.payg_credits) < cost:
+    if (has_subscription_balance and wallet.subscription_credits < required_cost) or (not has_subscription_balance and wallet.payg_credits < required_cost):
         raise HTTPException(status_code=402, detail="Insufficient credits.")
 
     # Log PENDING message

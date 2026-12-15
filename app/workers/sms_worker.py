@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from app.db.database import SessionLocal
-from app.db.models import SMSMessage, MessageStatus, Organization, Campaign, CampaignStatus
+from app.db.models import SMSMessage, MessageStatus, Organization, Campaign, CampaignStatus, Wallet
 from app.services.gateway_manager import gateway_manager
 from app.services.rate_limiter import RateLimiter
 from app.core.queue import enqueue_sms
@@ -50,7 +50,16 @@ async def _async_process_sms(sms_id: int):
         # 3. Billing & Rate Limiting
         try:
             from app.services.billing_service import billing_service
-            cost = await billing_service.calculate_sms_cost(db, msg.recipient, msg.content, org)
+            options = await billing_service.calculate_sms_cost_options(db, msg.content, org)
+            wallet_result = await db.execute(select(Wallet).where(Wallet.organization_id == org.id))
+            wallet = wallet_result.scalar_one_or_none()
+            subscription_cost = options["subscription_cost"]
+            payg_cost = options["payg_cost"]
+            use_subscription = bool(
+                options["has_subscription_rate"]
+                and wallet
+                and wallet.subscription_credits >= subscription_cost
+            )
 
             # Check Rate Limit (TPS)
             tps_limit = org.plan.features.get("tps_limit", 5) if org.plan else 5
@@ -72,8 +81,15 @@ async def _async_process_sms(sms_id: int):
                 if campaign and campaign.meta_data and isinstance(campaign.meta_data, dict):
                     allow_payg = campaign.meta_data.get("use_payg", True)
 
+            # A campaign that disallows PAYG must fail rather than silently
+            # switching to the more expensive wallet rate.
+            force_payg = not use_subscription and allow_payg
+            cost = subscription_cost if use_subscription or not allow_payg else payg_cost
+
             success, error = await billing_service.deduct_credits_for_sms(
-                db, org.id, msg.id, cost, msg.user_id, allow_payg=allow_payg
+                db, org.id, msg.id, cost, msg.user_id,
+                allow_payg=allow_payg,
+                force_payg=force_payg,
             )
 
             if not success:
