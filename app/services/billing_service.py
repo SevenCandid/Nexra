@@ -89,6 +89,32 @@ class BillingService:
                     "24/7 Phone & Priority Support"
                 ]
             }
+        },
+        {
+            "slug": "business",
+            "legacy_slugs": [],
+            "name": "Business Pack",
+            "monthly_price": Decimal("90.00"),
+            "sms_rate": Decimal("0.045"),
+            "max_users": 100,
+            "monthly_credits": Decimal("90.00"),
+            "pricing_model": "hybrid",
+            "payg_rate_multiplier": Decimal("1.0"),
+            "features": {
+                "tps_limit": 100,
+                "api_access": True,
+                "webhook_support": True,
+                "priority_support": True,
+                "dedicated_account_manager": True,
+                "custom_integrations": True,
+                "subtitle": "For established teams",
+                "highlights": [
+                    "2,000 SMS Included",
+                    "Ultra-Fast Delivery (High TPS)",
+                    "Dedicated Account Manager",
+                    "Custom API Integrations"
+                ]
+            }
         }
     ]
 
@@ -602,6 +628,145 @@ class BillingService:
             await db.rollback()
             logger.error(f"Error renewing subscription for org {organization_id}: {str(e)}", exc_info=True)
             raise  # Re-raise so callers can handle/report the failure
+
+    @staticmethod
+    async def replace_subscription(
+        db: AsyncSession,
+        organization_id: int,
+        target_plan_slug: str,
+        user_id: Optional[int] = None,
+    ) -> Dict[str, object]:
+        """Atomically replace a paid subscription and settle its unused value.
+
+        Subscription credit values are monetary GHS credits. The active plan's
+        remaining value is returned to the available PAYG wallet, then the new
+        plan price is charged and its credit bucket replaces the old bucket.
+        """
+        try:
+            # Lock the organization and wallet in a stable order for concurrent purchases.
+            org_result = await db.execute(
+                select(Organization)
+                .options(selectinload(Organization.plan))
+                .where(Organization.id == organization_id)
+                .with_for_update()
+            )
+            organization = org_result.scalar_one_or_none()
+            if not organization:
+                raise ValueError("Organization not found")
+
+            wallet_result = await db.execute(
+                select(Wallet)
+                .where(Wallet.organization_id == organization_id)
+                .with_for_update()
+            )
+            wallet = wallet_result.scalar_one_or_none()
+            if not wallet:
+                raise ValueError("Wallet not found")
+
+            plan_result = await db.execute(
+                select(SubscriptionPlan)
+                .where(SubscriptionPlan.slug == target_plan_slug)
+            )
+            target_plan = plan_result.scalar_one_or_none()
+            if not target_plan:
+                raise ValueError("Plan not found")
+            if not target_plan.is_active:
+                raise ValueError("This plan is currently unavailable")
+            if target_plan.pricing_model == "payg":
+                raise ValueError("Pay As You Go does not require a subscription purchase")
+            if organization.plan_id == target_plan.id:
+                raise ValueError("This plan is already active")
+
+            price = Decimal(str(target_plan.monthly_price or 0))
+            available_before = Decimal(str(wallet.balance or 0))
+            # Require funds before replacement. A refund must never make an
+            # otherwise unaffordable purchase appear affordable.
+            if available_before < price:
+                raise ValueError(
+                    f"Insufficient wallet balance. Required: {price}, available: {available_before}"
+                )
+
+            previous_plan = organization.plan
+            previous_credits = Decimal(str(wallet.subscription_credits or 0))
+            refund_amount = Decimal("0.0000")
+            if (
+                previous_plan
+                and previous_plan.pricing_model != "payg"
+                and previous_credits > 0
+                and Decimal(str(previous_plan.monthly_credits or 0)) > 0
+            ):
+                previous_credit_value = Decimal(str(previous_plan.monthly_credits))
+                usage_ratio = min(previous_credits / previous_credit_value, Decimal("1"))
+                refund_amount = (
+                    Decimal(str(previous_plan.monthly_price or 0)) * usage_ratio
+                ).quantize(Decimal("0.0001"))
+
+            reference_base = f"subscription-replacement:{organization_id}:{datetime.utcnow().timestamp()}"
+
+            if refund_amount > 0:
+                wallet.payg_credits = Decimal(str(wallet.payg_credits or 0)) + refund_amount
+                wallet.balance = Decimal(str(wallet.balance or 0)) + refund_amount
+                db.add(BillingLedger(
+                    organization_id=organization_id,
+                    amount=refund_amount,
+                    type=LedgerType.CREDIT,
+                    category="subscription_refund",
+                    reference_type="subscription",
+                    reference_id=f"{reference_base}:refund",
+                    credit_source="payg",
+                    description=f"{previous_plan.name} Subscription Refund",
+                    balance_after=wallet.balance,
+                    extra_data={
+                        "previous_plan_slug": previous_plan.slug,
+                        "previous_plan_id": previous_plan.id,
+                        "remaining_subscription_credits": str(previous_credits),
+                        "refund_amount": str(refund_amount),
+                    },
+                    created_by=user_id,
+                ))
+
+            wallet.payg_credits = Decimal(str(wallet.payg_credits or 0)) - price
+            wallet.balance = Decimal(str(wallet.balance or 0)) - price
+            wallet.subscription_credits = Decimal(str(target_plan.monthly_credits or 0))
+            wallet.last_subscription_renewal = datetime.utcnow()
+            organization.plan_id = target_plan.id
+
+            db.add(BillingLedger(
+                organization_id=organization_id,
+                amount=price,
+                type=LedgerType.DEBIT,
+                category="plan_purchase",
+                reference_type="subscription",
+                reference_id=f"{reference_base}:purchase:{target_plan.slug}",
+                credit_source="payg",
+                description=f"{target_plan.name} Subscription Purchase",
+                balance_after=wallet.balance,
+                extra_data={
+                    "plan_slug": target_plan.slug,
+                    "plan_id": target_plan.id,
+                    "subscription_credits_granted": str(target_plan.monthly_credits),
+                    "sms_rate": str(target_plan.sms_rate),
+                    "replaced_plan_slug": previous_plan.slug if previous_plan else None,
+                },
+                created_by=user_id,
+            ))
+
+            await db.commit()
+            return {
+                "plan": target_plan,
+                "previous_plan": previous_plan,
+                "refund_amount": refund_amount,
+                "purchase_amount": price,
+                "wallet_balance": wallet.balance,
+                "subscription_credits": wallet.subscription_credits,
+            }
+        except ValueError:
+            await db.rollback()
+            raise
+        except Exception:
+            await db.rollback()
+            logger.exception("Subscription replacement failed for org %s", organization_id)
+            raise
     
     @staticmethod
     async def add_payg_credits(

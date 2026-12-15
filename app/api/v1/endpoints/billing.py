@@ -443,58 +443,43 @@ async def buy_plan(
     """Purchase a subscription plan and assign it to the current organization."""
     await BillingService.ensure_pricing_catalog(db)
     normalized_slug = PLAN_ALIASES.get(plan_slug.lower().strip(), plan_slug.lower().strip())
-    plan_res = await db.execute(
-        select(SubscriptionPlan).where(SubscriptionPlan.slug == normalized_slug)
-    )
-    plan = plan_res.scalar_one_or_none()
-    if not plan:
-        raise HTTPException(status_code=404, detail="Plan not found")
-    if not plan.is_active:
-        raise HTTPException(status_code=400, detail="This plan is currently unavailable.")
-
-    if plan.slug == "payg":
-        return {
-            "message": "Pay As You Go is already the default plan. Top up your wallet to send SMS."
-        }
-
-    result = await db.execute(
-        select(Wallet).where(Wallet.organization_id == current_user.organization_id)
-    )
-    wallet = result.scalar_one_or_none()
-    if not wallet:
-        raise HTTPException(status_code=404, detail="Wallet not found")
-
-    monthly_price = Decimal(str(plan.monthly_price or 0))
-    if wallet.balance < monthly_price:
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail="Insufficient wallet balance to activate this plan."
+    try:
+        result = await billing_service.replace_subscription(
+            db=db,
+            organization_id=current_user.organization_id,
+            target_plan_slug=normalized_slug,
+            user_id=current_user.id,
         )
+    except ValueError as exc:
+        detail = str(exc)
+        if detail == "Organization not found" or detail == "Wallet not found":
+            raise HTTPException(status_code=404, detail=detail)
+        if detail.startswith("Insufficient wallet balance"):
+            raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=detail)
+        if detail == "This plan is currently unavailable":
+            raise HTTPException(status_code=400, detail=detail)
+        if detail == "Plan not found":
+            raise HTTPException(status_code=404, detail=detail)
+        if detail == "This plan is already active":
+            raise HTTPException(status_code=409, detail=detail)
+        if detail == "Pay As You Go does not require a subscription purchase":
+            return {"message": "Pay As You Go is already the default plan. Top up your wallet to send SMS."}
+        raise HTTPException(status_code=400, detail=detail)
+    except Exception:
+        logger.exception("Unable to purchase plan %s for org %s", normalized_slug, current_user.organization_id)
+        raise HTTPException(status_code=500, detail="Unable to complete subscription purchase.")
 
-    success = await billing_service.use_credits(
-        db=db,
-        organization_id=current_user.organization_id,
-        amount=monthly_price,
-        description=f"Plan purchase - {plan.name}",
-        user_id=current_user.id,
-        category="plan_purchase",
-        reference_type="subscription",
-        reference_id=plan.slug,
-    )
-    if not success:
-        raise HTTPException(status_code=400, detail="Unable to deduct plan cost from wallet.")
-
-    organization = await db.get(Organization, current_user.organization_id)
-    organization.plan_id = plan.id
-    await db.commit()
-
-    # Expire only the organization to force reloading the updated plan relationship
-    db.expire(organization)
-
-    # Grant the plan's monthly subscription credits immediately on purchase.
-    await billing_service.renew_subscription_credits(db, current_user.organization_id)
-
-    return {"message": f"Plan {plan.name} activated successfully"}
+    plan = result["plan"]
+    return {
+        "message": (
+            f"{plan.name} activated successfully. "
+            f"GH₵ {Decimal(str(result['refund_amount'])):.2f} refunded from the previous subscription."
+        ),
+        "wallet_balance": float(result["wallet_balance"]),
+        "subscription_credits": float(result["subscription_credits"]),
+        "refund_amount": float(result["refund_amount"]),
+        "purchase_amount": float(result["purchase_amount"]),
+    }
 
 
 @router.get("/admin/plans")

@@ -44,6 +44,8 @@ const PricingComparison = ({ plansData, userPlan, onBuyPlan, onTopup }) => {
             slug: p.slug,
             name: p.name,
             isPayg,
+            monthlyPrice: priceNum,
+            monthlyCredits: creditsNum,
             subtitle: (p.features && p.features.subtitle) || (isPayg ? 'No commitment' : 'Subscription plan'),
             price: isPayg && priceNum === 0 ? 'Custom' : priceNum.toFixed(2),
             unit: !isPayg && smsCount > 0 ? `${smsCount.toLocaleString()} Messages` : '',
@@ -172,6 +174,19 @@ export const PricingPage = () => {
             setIsProcessing(false);
         }
     };
+
+    const selectedPlan = pricing.find((plan) => plan.slug === confirmPurchase.slug);
+    const currentPlan = pricing.find((plan) => plan.slug === user?.plan_slug);
+    const currentSubscriptionCredits = Number(balance?.subscription_credits || 0);
+    const replacementRatio = currentPlan?.monthlyCredits > 0
+        ? Math.min(currentSubscriptionCredits / currentPlan.monthlyCredits, 1)
+        : 0;
+    const replacementRefund = currentPlan && !currentPlan.isPayg
+        ? currentPlan.monthlyPrice * replacementRatio
+        : 0;
+    const projectedWalletBalance = balance && selectedPlan
+        ? Number(balance.balance || 0) + replacementRefund - selectedPlan.monthlyPrice
+        : null;
 
     const verifyPayment = async (reference) => {
         setTxnStatus('verifying');
@@ -457,9 +472,18 @@ export const PricingPage = () => {
                 onClose=${() => setConfirmPurchase({ open: false, slug: null })}
                 onConfirm=${confirmUpgrade}
                 loading=${isProcessing}
-                title="Upgrade Plan?"
-                message=${`Are you sure you want to upgrade to the ${confirmPurchase.slug} plan? The monthly cost will be deducted from your wallet balance.`}
-                confirmText="Confirm Upgrade"
+                title=${selectedPlan ? `Switch to ${selectedPlan.name}?` : 'Change Plan?'}
+                message=${selectedPlan ? [
+                    currentPlan && !currentPlan.isPayg
+                        ? `Current plan: ${currentPlan.name} with ${currentSubscriptionCredits.toFixed(2)} GHS subscription credits remaining. Estimated refund: GH₵ ${replacementRefund.toFixed(2)}.`
+                        : 'You do not have an active paid subscription to refund.',
+                    `New plan cost: GH₵ ${selectedPlan.monthlyPrice.toFixed(2)}.`,
+                    projectedWalletBalance === null
+                        ? 'Your final wallet balance will be calculated securely by the server.'
+                        : `Estimated wallet balance after replacement: GH₵ ${projectedWalletBalance.toFixed(2)}.`,
+                    `You will receive ${Number(selectedPlan.estimated_sms || 0).toLocaleString()} SMS credits. Existing subscription credits will be replaced, not combined.`
+                ].join(' ') : 'Confirm this plan change.'}
+                confirmText="Confirm Plan Change"
                 variant="info"
             />
         </div>

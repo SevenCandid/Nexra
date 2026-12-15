@@ -77,7 +77,7 @@ async def seed_subscription_plans():
                 "monthly_price": Decimal("25.00"),
                 "sms_rate": Decimal("0.06"),
                 "max_users": 5,
-                "monthly_credits": Decimal("500.00"),
+                "monthly_credits": Decimal("25.00"),
                 "pricing_model": "hybrid",
                 "payg_rate_multiplier": Decimal("1.0"),
                 "features": {
@@ -92,7 +92,25 @@ async def seed_subscription_plans():
                 "monthly_price": Decimal("50.00"),
                 "sms_rate": Decimal("0.05"),
                 "max_users": 100,
-                "monthly_credits": Decimal("1250.00"),
+                "monthly_credits": Decimal("50.00"),
+                "pricing_model": "hybrid",
+                "payg_rate_multiplier": Decimal("1.0"),
+                "features": {
+                    "tps_limit": 100,
+                    "api_access": True,
+                    "webhook_support": True,
+                    "priority_support": True,
+                    "dedicated_account_manager": True,
+                    "custom_integrations": True
+                }
+            },
+            {
+                "name": "Business Pack",
+                "slug": "business",
+                "monthly_price": Decimal("90.00"),
+                "sms_rate": Decimal("0.045"),
+                "max_users": 100,
+                "monthly_credits": Decimal("90.00"),
                 "pricing_model": "hybrid",
                 "payg_rate_multiplier": Decimal("1.0"),
                 "features": {
