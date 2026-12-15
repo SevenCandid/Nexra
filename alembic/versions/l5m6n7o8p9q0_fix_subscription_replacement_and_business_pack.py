@@ -14,6 +14,14 @@ depends_on = None
 
 
 def upgrade() -> None:
+    bind = op.get_bind()
+    existing_columns = {column["name"] for column in sa.inspect(bind).get_columns("subscription_plans")}
+    if "bonus_credits_on_signup" not in existing_columns:
+        op.add_column(
+            "subscription_plans",
+            sa.Column("bonus_credits_on_signup", sa.Numeric(12, 4), nullable=False, server_default="0.0"),
+        )
+
     plans = sa.table(
         "subscription_plans",
         sa.column("id", sa.Integer),
@@ -24,6 +32,7 @@ def upgrade() -> None:
         sa.column("max_users", sa.Integer),
         sa.column("features", sa.JSON),
         sa.column("monthly_credits", sa.Numeric),
+        sa.column("bonus_credits_on_signup", sa.Numeric),
         sa.column("pricing_model", sa.String),
         sa.column("payg_rate_multiplier", sa.Numeric),
         sa.column("is_active", sa.Boolean),
@@ -42,7 +51,6 @@ def upgrade() -> None:
         .values(monthly_credits=50)
     )
 
-    bind = op.get_bind()
     exists = bind.execute(
         sa.select(plans.c.id).where(plans.c.slug == "business")
     ).first()
@@ -54,6 +62,7 @@ def upgrade() -> None:
             "sms_rate": 0.045,
             "max_users": 100,
             "monthly_credits": 90,
+            "bonus_credits_on_signup": 0,
             "pricing_model": "hybrid",
             "payg_rate_multiplier": 1.0,
             "is_active": True,
