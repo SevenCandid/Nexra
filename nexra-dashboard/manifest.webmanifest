@@ -1,0 +1,15 @@
+{
+  "name": "NEXRA SMS Platform",
+  "short_name": "NEXRA",
+  "description": "Manage contacts, campaigns, SMS delivery, wallet credits, and sender IDs.",
+  "start_url": "./index.html#/dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "assets/NEXRA_IconOnly.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/favicon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+  ]
+}

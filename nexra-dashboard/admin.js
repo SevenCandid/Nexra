@@ -1,5 +1,13 @@
 const { createRoot } = window.ReactDOM;
 
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js', { scope: './' }).catch((error) => {
+            console.warn('NEXRA PWA registration unavailable:', error);
+        });
+    });
+}
+
 import { html } from './src/utils/htm.js';
 import { AuthProvider, ToastProvider } from './src/context/index.js';
 import { AdminApp } from './src/components/layout/AdminApp.js';
