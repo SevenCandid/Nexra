@@ -41,7 +41,7 @@ export const ConfirmModal = ({
 
     const style = variants[variant] || variants.info;
 
-    return html`
+    const modal = html`
         <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4 sm:p-6 overflow-hidden animate-in fade-in duration-200">
             <!-- Backdrop -->
             <div 
@@ -95,4 +95,5 @@ export const ConfirmModal = ({
             </div>
         </div>
     `;
+    return ReactDOM.createPortal(modal, document.body);
 };
