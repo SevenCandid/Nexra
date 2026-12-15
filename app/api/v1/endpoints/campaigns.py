@@ -11,9 +11,20 @@ from app.api import deps
 from app.schemas.schemas import CampaignCreate, CampaignResponse, CampaignListResponse, MessageStats
 from app.core.queue import enqueue_sms, enqueue_batch
 from app.services.gateway_manager import gateway_manager
+from app.services.campaign_activity import get_campaign_activity
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+@router.get("/activity")
+async def campaign_activity(
+    limit: int = 20,
+    skip: int = 0,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_user),
+):
+    """Return campaign delivery and billing summaries for the current organization."""
+    return await get_campaign_activity(db, current_user.organization_id, limit=min(limit, 100), skip=max(skip, 0))
 
 @router.get("", response_model=CampaignListResponse)
 async def get_campaigns(

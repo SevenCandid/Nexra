@@ -309,8 +309,13 @@ class SMSMessage(Base):
     # Billing fields
     cost: Mapped[Optional[float]] = mapped_column(Numeric(10, 4), nullable=True)
     credit_source: Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # subscription, payg, hybrid
+    # Preserve the exact split for mixed subscription/PAYG charges.
+    subscription_amount: Mapped[Optional[float]] = mapped_column(Numeric(10, 4), nullable=True)
+    wallet_amount: Mapped[Optional[float]] = mapped_column(Numeric(10, 4), nullable=True)
     is_refunded: Mapped[bool] = mapped_column(Boolean, default=False)
     refund_amount: Mapped[Optional[float]] = mapped_column(Numeric(10, 4), nullable=True)
+    refund_subscription_amount: Mapped[Optional[float]] = mapped_column(Numeric(10, 4), nullable=True)
+    refund_wallet_amount: Mapped[Optional[float]] = mapped_column(Numeric(10, 4), nullable=True)
     refunded_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     ledger_entry_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     refund_ledger_entry_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)

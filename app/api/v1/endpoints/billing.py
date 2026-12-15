@@ -1,6 +1,6 @@
 """Billing endpoints — wallet balance, pricing catalog, ledger, top-up, and plan management."""
 from decimal import Decimal
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 import re
 import httpx
@@ -197,21 +197,44 @@ async def get_pricing(
         for p in plans
     ]
 
-@router.get("/ledger", response_model=list[BillingLedgerResponse])
+@router.get("/ledger")
 async def get_ledger(
-    limit: int = 10,
-    skip: int = 0,
+    limit: int = Query(50, ge=1, le=200),
+    skip: int = Query(0, ge=0),
+    start_date: Optional[date] = Query(None, description="Inclusive date in YYYY-MM-DD format"),
+    end_date: Optional[date] = Query(None, description="Inclusive date in YYYY-MM-DD format"),
+    category: Optional[str] = Query(None, max_length=50),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(deps.get_current_active_user)
 ):
-    """Get browsing history / ledger."""
-    query = select(BillingLedger).where(
-        BillingLedger.organization_id == current_user.organization_id
-    ).order_by(BillingLedger.created_at.desc()).offset(skip).limit(limit)
+    """Return the complete, paginated client ledger with optional filters."""
+    filters = [BillingLedger.organization_id == current_user.organization_id]
+    if start_date:
+        filters.append(BillingLedger.created_at >= datetime.combine(start_date, datetime.min.time()))
+    if end_date:
+        # Use an exclusive next-day boundary so the selected end date is complete.
+        filters.append(BillingLedger.created_at < datetime.combine(end_date + timedelta(days=1), datetime.min.time()))
+    if category:
+        filters.append(BillingLedger.category == category)
+
+    total_result = await db.execute(select(func.count(BillingLedger.id)).where(*filters))
+    total = total_result.scalar() or 0
+    query = (
+        select(BillingLedger)
+        .where(*filters)
+        .order_by(BillingLedger.created_at.desc(), BillingLedger.id.desc())
+        .offset(skip)
+        .limit(limit)
+    )
 
     result = await db.execute(query)
     ledger = result.scalars().all()
-    return ledger
+    return {
+        "items": ledger,
+        "total": total,
+        "limit": limit,
+        "skip": skip,
+    }
 
 @router.post("/topup")
 async def topup_wallet(

@@ -121,6 +121,12 @@ export const PricingPage = () => {
     const { showToast } = useToast();
     const [pricing, setPricing] = useState([]);
     const [ledger, setLedger] = useState([]);
+    const [ledgerTotal, setLedgerTotal] = useState(0);
+    const [ledgerPage, setLedgerPage] = useState(0);
+    const [ledgerFilter, setLedgerFilter] = useState('all');
+    const [ledgerStartDate, setLedgerStartDate] = useState('');
+    const [ledgerEndDate, setLedgerEndDate] = useState('');
+    const [campaignActivity, setCampaignActivity] = useState([]);
     const [balance, setBalance] = useState(null);
     const [loading, setLoading] = useState(true);
     const [showTopupModal, setShowTopupModal] = useState(false);
@@ -139,21 +145,50 @@ export const PricingPage = () => {
         return () => window.removeEventListener('nexra:update', handleUpdate);
     }, []);
 
+    const fetchLedger = async (page = ledgerPage, filter = ledgerFilter, start = ledgerStartDate, end = ledgerEndDate) => {
+        const params = new URLSearchParams({ limit: '50', skip: String(page * 50) });
+        if (filter !== 'all') params.set('category', filter);
+        if (start) params.set('start_date', start);
+        if (end) params.set('end_date', end);
+        const response = await apiClient.get(`/billing/ledger?${params.toString()}`);
+        const payload = response.data;
+        setLedger(Array.isArray(payload) ? payload : (payload.items || []));
+        setLedgerTotal(Array.isArray(payload) ? payload.length : (payload.total || 0));
+    };
+
     const fetchData = async () => {
         try {
-            const [pricingRes, ledgerRes, balanceRes] = await Promise.all([
+            const [pricingRes, balanceRes, activityRes] = await Promise.all([
                 apiClient.get('/billing/pricing'),
-                apiClient.get('/billing/ledger'),
-                apiClient.get('/billing/balance')
+                apiClient.get('/billing/balance'),
+                apiClient.get('/campaigns/activity?limit=10')
             ]);
             setPricing(pricingRes.data);
-            setLedger(ledgerRes.data);
             setBalance(balanceRes.data);
+            setCampaignActivity(activityRes.data?.items || []);
+            await fetchLedger(0, ledgerFilter, ledgerStartDate, ledgerEndDate);
+            setLedgerPage(0);
         } catch (error) {
             console.error('Failed to fetch pricing data:', error);
         } finally {
             setLoading(false);
         }
+    };
+
+    const applyLedgerFilters = async () => {
+        setLedgerPage(0);
+        await fetchLedger(0, ledgerFilter, ledgerStartDate, ledgerEndDate);
+    };
+
+    const changeLedgerFilter = async (value) => {
+        setLedgerFilter(value);
+        setLedgerPage(0);
+        await fetchLedger(0, value, ledgerStartDate, ledgerEndDate);
+    };
+
+    const changeLedgerPage = async (nextPage) => {
+        setLedgerPage(nextPage);
+        await fetchLedger(nextPage, ledgerFilter, ledgerStartDate, ledgerEndDate);
     };
 
     const handleBuyPlan = (planSlug) => {
@@ -379,8 +414,30 @@ export const PricingPage = () => {
                 </${Card}>
 
                 <${Card} className="p-0 overflow-hidden">
-                    <div className="p-4 border-b border-gray-100 dark:border-midnight-800 bg-gray-50 dark:bg-midnight-900/80">
-                        <h3 className="font-semibold text-gray-900 dark:text-white">Recent Transactions</h3>
+                    <div className="p-4 border-b border-gray-100 dark:border-midnight-800 bg-gray-50 dark:bg-midnight-900/80 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                            <div>
+                                <h3 className="font-semibold text-gray-900 dark:text-white">Transaction History</h3>
+                                <p className="text-xs text-gray-500 mt-1">${ledgerTotal.toLocaleString()} recorded transactions</p>
+                            </div>
+                            <${Icon} name="list" size=${18} className="text-primary-500" />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <select value=${ledgerFilter} onChange=${(e) => changeLedgerFilter(e.target.value)} className="rounded-lg border-gray-200 dark:border-midnight-700 bg-white dark:bg-midnight-900 text-xs px-3 py-2">
+                                <option value="all">All transactions</option>
+                                <option value="sms_charge">SMS charges</option>
+                                <option value="refund">SMS refunds</option>
+                                <option value="topup">Wallet top-ups</option>
+                                <option value="plan_purchase">Plan purchases</option>
+                                <option value="subscription_refund">Plan refunds</option>
+                                <option value="admin_adjustment">Wallet adjustments</option>
+                            </select>
+                            <input type="date" value=${ledgerStartDate} onChange=${(e) => setLedgerStartDate(e.target.value)} className="rounded-lg border-gray-200 dark:border-midnight-700 bg-white dark:bg-midnight-900 text-xs px-3 py-2" />
+                            <div className="flex gap-2">
+                                <input type="date" value=${ledgerEndDate} onChange=${(e) => setLedgerEndDate(e.target.value)} className="min-w-0 flex-1 rounded-lg border-gray-200 dark:border-midnight-700 bg-white dark:bg-midnight-900 text-xs px-3 py-2" />
+                                <${Button} size="sm" variant="secondary" onClick=${applyLedgerFilters}>Filter</${Button}>
+                            </div>
+                        </div>
                     </div>
                     <div className="max-h-[400px] overflow-y-auto">
                         ${ledger.length === 0 ? html`
@@ -392,9 +449,9 @@ export const PricingPage = () => {
                             <div className="divide-y divide-gray-100">
                                 ${ledger.map((entry) => html`
                                     <div key=${entry.id} className="p-4 hover:bg-gray-50 dark:hover:bg-midnight-900/50 flex items-center justify-between">
-                                        <div>
-                                            <p className="text-sm font-medium text-gray-900 dark:text-white">${entry.description}</p>
-                                            <p className="text-xs text-gray-500 dark:text-midnight-400">${new Date(entry.created_at).toLocaleString()}</p>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-medium text-gray-900 dark:text-white truncate">${entry.description}</p>
+                                            <p className="text-[10px] text-gray-500 dark:text-midnight-400 mt-1">${new Date(entry.created_at).toLocaleString()} · ${entry.category.replaceAll('_', ' ')}</p>
                                         </div>
                                         <div className=${`text-sm font-bold ${entry.type === 'debit' ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-emerald-400'}`}>
                                             ${entry.type === 'debit' ? '-' : '+'}${entry.amount.toFixed(2)}
@@ -404,8 +461,70 @@ export const PricingPage = () => {
                             </div>
                         `}
                     </div>
+                    ${ledgerTotal > 50 && html`
+                        <div className="flex items-center justify-between p-3 border-t border-gray-100 dark:border-midnight-800">
+                            <span className="text-xs text-gray-500">Page ${ledgerPage + 1} of ${Math.ceil(ledgerTotal / 50)}</span>
+                            <div className="flex gap-2">
+                                <${Button} size="sm" variant="secondary" disabled=${ledgerPage === 0} onClick=${() => changeLedgerPage(ledgerPage - 1)}>Previous</${Button}>
+                                <${Button} size="sm" variant="secondary" disabled=${ledgerPage >= Math.ceil(ledgerTotal / 50) - 1} onClick=${() => changeLedgerPage(ledgerPage + 1)}>Next</${Button}>
+                            </div>
+                        </div>
+                    `}
                 </${Card}>
             </div>
+
+            <${Card} className="p-0 overflow-hidden">
+                <div className="p-4 border-b border-gray-100 dark:border-midnight-800 bg-gray-50 dark:bg-midnight-900/80">
+                    <div className="flex items-center justify-between gap-3">
+                        <div>
+                            <h3 className="font-semibold text-gray-900 dark:text-white">Campaign Usage & Billing</h3>
+                            <p className="text-xs text-gray-500 dark:text-midnight-400 mt-1">Delivery results and exactly where each campaign was funded.</p>
+                        </div>
+                        <${Icon} name="bar-chart-2" size=${18} className="text-primary-500" />
+                    </div>
+                </div>
+                ${campaignActivity.length === 0 ? html`
+                    <div className="p-8 text-center text-sm text-gray-500">No campaign activity yet.</div>
+                ` : html`
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[1150px] text-xs">
+                            <thead className="bg-gray-50/70 dark:bg-midnight-900/50 text-gray-500 uppercase tracking-wider">
+                                <tr>
+                                    <th className="px-4 py-3 text-left">Campaign</th>
+                                    <th className="px-3 py-3 text-right">Submitted</th>
+                                    <th className="px-3 py-3 text-right">Subscription</th>
+                                    <th className="px-3 py-3 text-right">Wallet</th>
+                                    <th className="px-3 py-3 text-right">Delivered</th>
+                                    <th className="px-3 py-3 text-right">Failed</th>
+                                    <th className="px-3 py-3 text-right">Credits used</th>
+                                    <th className="px-3 py-3 text-right">Wallet used</th>
+                                    <th className="px-3 py-3 text-right">Credits reversed</th>
+                                    <th className="px-3 py-3 text-right">Funds reversed</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100 dark:divide-midnight-800">
+                                ${campaignActivity.map((item) => html`
+                                    <tr key=${item.campaign_id}>
+                                        <td className="px-4 py-3">
+                                            <p className="font-semibold text-gray-900 dark:text-white">${item.campaign_name}</p>
+                                            <p className="text-[10px] text-gray-400">${new Date(item.created_at).toLocaleString()}</p>
+                                        </td>
+                                        <td className="px-3 py-3 text-right font-semibold">${item.total_recipients_submitted}</td>
+                                        <td className="px-3 py-3 text-right text-emerald-600">${item.messages_covered_by_subscription}</td>
+                                        <td className="px-3 py-3 text-right text-amber-600">${item.messages_charged_to_wallet}</td>
+                                        <td className="px-3 py-3 text-right text-emerald-600">${item.successful_deliveries}</td>
+                                        <td className="px-3 py-3 text-right text-rose-600">${item.failed_deliveries}</td>
+                                        <td className="px-3 py-3 text-right">GH₵ ${Number(item.credits_consumed).toFixed(2)}</td>
+                                        <td className="px-3 py-3 text-right">GH₵ ${Number(item.wallet_amount_consumed).toFixed(2)}</td>
+                                        <td className="px-3 py-3 text-right text-sky-600">GH₵ ${Number(item.credits_reversed).toFixed(2)}</td>
+                                        <td className="px-3 py-3 text-right text-sky-600">GH₵ ${Number(item.wallet_amount_reversed).toFixed(2)}</td>
+                                    </tr>
+                                `)}
+                            </tbody>
+                        </table>
+                    </div>
+                `}
+            </${Card}>
 
             <${Modal} isOpen=${showTopupModal} onClose=${() => !isProcessing && setShowTopupModal(false)} title="Top Up Wallet">
                 ${txnStatus === 'verifying' || txnStatus === 'success' || txnStatus === 'failed' ? html`

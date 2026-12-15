@@ -118,6 +118,26 @@ export const PlatformManagementPage = () => {
     const [rateLoading, setRateLoading] = useState(false);
 
     const [confirmAction, setConfirmAction] = useState({ open: false, title: '', message: '', onConfirm: null });
+    const [activityModal, setActivityModal] = useState({ open: false, subject: null });
+    const [activityItems, setActivityItems] = useState([]);
+    const [activityLoading, setActivityLoading] = useState(false);
+
+    const openActivity = async (item) => {
+        setActivityModal({ open: true, subject: item });
+        setActivityItems([]);
+        setActivityLoading(true);
+        try {
+            const endpoint = activeTab === 'users'
+                ? `/platform/users/${item.id}/campaign-activity`
+                : `/platform/organizations/${item.id}/campaign-activity`;
+            const response = await apiClient.get(endpoint, { params: { limit: 20 } });
+            setActivityItems(response.data?.items || []);
+        } catch (error) {
+            showToast('Failed to load campaign activity', 'error');
+        } finally {
+            setActivityLoading(false);
+        }
+    };
 
     const fetchAvailablePlans = async () => {
         try {
@@ -372,11 +392,17 @@ export const PlatformManagementPage = () => {
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 ${activeTab === 'users' && html`
+                                                    <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-indigo-600 hover:bg-indigo-50" title="View campaign activity" onClick=${() => openActivity(item)}>
+                                                        <${Icon} name="bar-chart-2" size=${14} />
+                                                    </${Button}>
                                                     <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-primary-600 hover:bg-primary-50" title="Login as this user" onClick=${() => handleImpersonate(item)}>
                                                         <${Icon} name="user-check" size=${14} />
                                                     </${Button}>
                                                 `}
                                                 ${activeTab === 'orgs' && user?.role === 'superadmin' && html`
+                                                    <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-indigo-600 hover:bg-indigo-50" title="View campaign activity" onClick=${() => openActivity(item)}>
+                                                        <${Icon} name="bar-chart-2" size=${14} />
+                                                    </${Button}>
                                                     <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-emerald-600 hover:bg-emerald-50" title="Give Credit" onClick=${() => setAdjustmentModal({ open: true, org: item })}>
                                                         <${Icon} name="plus-circle" size=${14} />
                                                     </${Button}>
@@ -449,11 +475,17 @@ export const PlatformManagementPage = () => {
 
                                 <div className="flex items-center justify-end gap-2 pt-4 border-t border-gray-50 dark:border-midnight-800">
                                     ${activeTab === 'users' && html`
+                                        <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-indigo-600" title="Campaign activity" onClick=${() => openActivity(item)}>
+                                            <${Icon} name="bar-chart-2" size=${18} />
+                                        </${Button}>
                                         <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-primary-600" title="Impersonate" onClick=${() => handleImpersonate(item)}>
                                             <${Icon} name="user-check" size=${18} />
                                         </${Button}>
                                     `}
                                     ${activeTab === 'orgs' && user?.role === 'superadmin' && html`
+                                        <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-indigo-600" title="Campaign activity" onClick=${() => openActivity(item)}>
+                                            <${Icon} name="bar-chart-2" size=${18} />
+                                        </${Button}>
                                         <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-emerald-600" onClick=${() => setAdjustmentModal({ open: true, org: item })}>
                                             <${Icon} name="plus-circle" size=${18} />
                                         </${Button}>
@@ -631,6 +663,45 @@ export const PlatformManagementPage = () => {
                         </div>
                     </form>
                 `}
+            </${Modal}>
+
+            <${Modal}
+                isOpen=${activityModal.open}
+                onClose=${() => setActivityModal({ open: false, subject: null })}
+                title="Campaign Activity"
+            >
+                <div className="space-y-4">
+                    <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-900/30">
+                        <p className="text-sm font-bold text-gray-900 dark:text-white">${activityModal.subject?.name || activityModal.subject?.full_name}</p>
+                        <p className="text-xs text-gray-500 dark:text-midnight-400 mt-1">Delivery outcomes, funding sources, consumption and reversals.</p>
+                    </div>
+                    ${activityLoading ? html`
+                        <div className="py-10 text-center text-sm text-gray-500">Loading campaign activity...</div>
+                    ` : activityItems.length === 0 ? html`
+                        <div className="py-10 text-center text-sm text-gray-500">No campaign activity recorded.</div>
+                    ` : html`
+                        <div className="max-h-[55vh] overflow-auto space-y-3">
+                            ${activityItems.map((item) => html`
+                                <div key=${item.campaign_id} className="p-4 rounded-2xl border border-gray-100 dark:border-midnight-800 bg-white dark:bg-midnight-900/50">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <p className="text-sm font-bold text-gray-900 dark:text-white">${item.campaign_name}</p>
+                                            <p className="text-[10px] text-gray-400 mt-1">${new Date(item.created_at).toLocaleString()} · ${item.status}</p>
+                                        </div>
+                                        <span className="text-xs font-bold text-gray-700 dark:text-gray-200">${item.total_recipients_submitted} submitted</span>
+                                    </div>
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-[10px]">
+                                        <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/20"><span className="text-gray-500">Delivered</span><strong className="block text-emerald-600">${item.successful_deliveries}</strong></div>
+                                        <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-900/20"><span className="text-gray-500">Failed</span><strong className="block text-rose-600">${item.failed_deliveries}</strong></div>
+                                        <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-900/20"><span className="text-gray-500">Wallet used</span><strong className="block text-amber-600">GH₵ ${Number(item.wallet_amount_consumed).toFixed(2)}</strong></div>
+                                        <div className="p-2 rounded-lg bg-sky-50 dark:bg-sky-900/20"><span className="text-gray-500">Reversed</span><strong className="block text-sky-600">GH₵ ${Number(item.total_reversed).toFixed(2)}</strong></div>
+                                    </div>
+                                    <p className="text-[10px] text-gray-500 mt-3">Subscription-covered: ${item.messages_covered_by_subscription} · Wallet-charged: ${item.messages_charged_to_wallet} · Credits used: GH₵ ${Number(item.credits_consumed).toFixed(2)} · Credits reversed: GH₵ ${Number(item.credits_reversed).toFixed(2)} · Funds reversed: GH₵ ${Number(item.wallet_amount_reversed).toFixed(2)}</p>
+                                </div>
+                            `)}
+                        </div>
+                    `}
+                </div>
             </${Modal}>
 
             <${ConfirmModal}

@@ -7,6 +7,7 @@ from app.api import deps
 from app.db.models import User, Organization, UserRole
 from app.db.database import get_db
 from app.services.audit import log_action
+from app.services.campaign_activity import get_campaign_activity
 from pydantic import BaseModel
 
 class StatusUpdate(BaseModel):
@@ -24,6 +25,32 @@ class PaginatedOrgs(BaseModel):
     total: int
 
 router = APIRouter()
+
+@router.get("/organizations/{org_id}/campaign-activity")
+async def organization_campaign_activity(
+    org_id: int,
+    limit: int = Query(20, ge=1, le=100),
+    skip: int = Query(0, ge=0),
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(deps.require_permission("manage_platform")),
+):
+    organization = await db.get(Organization, org_id)
+    if not organization:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    return await get_campaign_activity(db, org_id, limit=limit, skip=skip)
+
+@router.get("/users/{user_id}/campaign-activity")
+async def user_campaign_activity(
+    user_id: int,
+    limit: int = Query(20, ge=1, le=100),
+    skip: int = Query(0, ge=0),
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(deps.require_permission("manage_platform")),
+):
+    selected_user = await db.get(User, user_id)
+    if not selected_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return await get_campaign_activity(db, selected_user.organization_id, limit=limit, skip=skip)
 
 async def check_superadmin(current_user: User = Depends(deps.get_current_active_user)):
     if current_user.role != UserRole.SUPERADMIN:

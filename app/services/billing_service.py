@@ -345,16 +345,16 @@ class BillingService:
                         f"Available: {wallet.subscription_credits} (PAYG fallback disabled)"
                     )
             
-            # Deduct from subscription credits first
-            credit_source = "subscription"
-            if wallet.subscription_credits >= cost:
-                wallet.subscription_credits -= cost
-            else:
-                # Use remaining subscription + PAYG (this path is only reached if allow_payg is True)
-                remaining = cost - wallet.subscription_credits
-                wallet.subscription_credits = Decimal('0')
-                wallet.payg_credits -= remaining
-                credit_source = "payg" if wallet.subscription_credits == 0 else "hybrid"
+            # Deduct from subscription credits first and retain the exact split.
+            subscription_used = min(wallet.subscription_credits, cost)
+            wallet_used = cost - subscription_used
+            wallet.subscription_credits -= subscription_used
+            wallet.payg_credits -= wallet_used
+            credit_source = (
+                "subscription" if wallet_used == 0
+                else "payg" if subscription_used == 0
+                else "hybrid"
+            )
             
             # Update wallet balance (main balance only reflects PAYG)
             wallet.balance = wallet.payg_credits
@@ -373,7 +373,9 @@ class BillingService:
                 extra_data={
                     "sms_id": sms_message_id,
                     "cost": str(cost),
-                    "credit_source": credit_source
+                    "credit_source": credit_source,
+                    "subscription_amount": str(subscription_used),
+                    "wallet_amount": str(wallet_used),
                 },
                 created_by=user_id
             )
@@ -385,6 +387,8 @@ class BillingService:
             if sms:
                 sms.cost = cost
                 sms.credit_source = credit_source
+                sms.subscription_amount = subscription_used
+                sms.wallet_amount = wallet_used
                 sms.ledger_entry_id = ledger.id
                 sms.is_refunded = False
                 sms.refund_amount = None
@@ -515,16 +519,18 @@ class BillingService:
                 return False
             
             refund_amount = Decimal(str(sms.cost))
-            
-            # Refund to original credit source
-            if sms.credit_source == "subscription":
-                wallet.subscription_credits += refund_amount
-            elif sms.credit_source == "payg":
-                wallet.payg_credits += refund_amount
-                wallet.balance += refund_amount
-            else:  # hybrid - refund to PAYG
-                wallet.payg_credits += refund_amount
-                wallet.balance += refund_amount
+            # Legacy rows may not have split fields, so infer their original bucket.
+            subscription_refund = Decimal(str(sms.subscription_amount or 0))
+            wallet_refund = Decimal(str(sms.wallet_amount or 0))
+            if subscription_refund == 0 and wallet_refund == 0:
+                if sms.credit_source == "subscription":
+                    subscription_refund = refund_amount
+                else:
+                    wallet_refund = refund_amount
+
+            wallet.subscription_credits += subscription_refund
+            wallet.payg_credits += wallet_refund
+            wallet.balance += wallet_refund
             
             # Create refund ledger entry
             ledger = BillingLedger(
@@ -540,6 +546,8 @@ class BillingService:
                 extra_data={
                     "sms_id": sms_message_id,
                     "original_cost": str(sms.cost),
+                    "subscription_amount": str(subscription_refund),
+                    "wallet_amount": str(wallet_refund),
                     "failure_reason": getattr(sms.status, "value", str(sms.status))
                 }
             )
@@ -549,6 +557,8 @@ class BillingService:
             # Update SMS message
             sms.is_refunded = True
             sms.refund_amount = refund_amount
+            sms.refund_subscription_amount = subscription_refund
+            sms.refund_wallet_amount = wallet_refund
             sms.refunded_at = datetime.utcnow()
             sms.refund_ledger_entry_id = ledger.id
             
