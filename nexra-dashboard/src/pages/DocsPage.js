@@ -6,11 +6,11 @@ const sections = [
     {
         id: 'introduction',
         icon: 'zap',
-        title: 'Introduction to NEXRA',
+        title: 'Introduction to COFORME',
         color: 'primary',
         content: [
             {
-                heading: 'What is NEXRA?',
+                heading: 'What is COFORME?',
                 body: `NEXRA is a powerful, enterprise-grade bulk SMS messaging platform built for businesses in Ghana and across Africa. It enables organizations to send high-volume SMS campaigns, manage contacts, track delivery in real time, and integrate programmatically via a REST API.\n\nWhether you're sending OTP codes, marketing blasts, appointment reminders, or transactional alerts — NEXRA handles it all through a clean, intuitive dashboard.`
             },
             {
@@ -330,6 +330,9 @@ const colorMap = {
 
 export const DocsPage = () => {
     const [activeSection, setActiveSection] = useState('introduction');
+    const brandText = (value) => typeof value === 'string'
+        ? value.replaceAll('X-Nexra-Signature', 'X-__NEXRA_SIGNATURE__').replaceAll('NEXRA', 'COFORME').replaceAll('Nexra', 'Coforme').replaceAll('__NEXRA_SIGNATURE__', 'Nexra-Signature')
+        : value;
 
     const currentSection = sections.find(s => s.id === activeSection);
     const colors = colorMap[currentSection.color];
@@ -348,8 +351,8 @@ export const DocsPage = () => {
                         <span className="text-[10px] font-black text-primary-600 dark:text-primary-400 uppercase tracking-widest">Full Documentation</span>
                     </div>
                 </div>
-                <h1 className="text-3xl font-black text-gray-900 dark:text-white">NEXRA Platform Guide</h1>
-                <p className="text-gray-500 dark:text-midnight-400 mt-1 text-sm max-w-xl">Everything you need to know about using NEXRA — from setup to advanced integrations.</p>
+                <h1 className="text-3xl font-black text-gray-900 dark:text-white">COFORME Platform Guide</h1>
+                <p className="text-gray-500 dark:text-midnight-400 mt-1 text-sm max-w-xl">Everything you need to know about using COFORME — from setup to advanced integrations.</p>
             </div>
 
             <div className="flex flex-col lg:flex-row gap-8">
@@ -388,8 +391,8 @@ export const DocsPage = () => {
                                 <${Icon} name=${currentSection.icon} size=${24} className=${colors.text} />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-black text-gray-900 dark:text-white">${currentSection.title}</h2>
-                                <p className="text-xs font-bold text-gray-400 dark:text-midnight-500 uppercase tracking-widest mt-0.5">NEXRA Documentation</p>
+                                <h2 className="text-2xl font-black text-gray-900 dark:text-white">${brandText(currentSection.title)}</h2>
+                                <p className="text-xs font-bold text-gray-400 dark:text-midnight-500 uppercase tracking-widest mt-0.5">COFORME Documentation</p>
                             </div>
                         </div>
 
@@ -399,12 +402,12 @@ export const DocsPage = () => {
                                 <div key=${i} className="space-y-3">
                                     <h3 className="text-base font-black text-gray-900 dark:text-white flex items-center gap-2">
                                         <span className="w-1.5 h-5 rounded-full ${colors.bg.replace('bg-', 'bg-').replace('/20', '/50')} block"></span>
-                                        ${block.heading}
+                                        ${brandText(block.heading)}
                                     </h3>
                                     ${block.body ? html`
                                         <div className="space-y-2">
                                             ${block.body.split('\n').map((line, li) => line.trim() ? html`
-                                                <p key=${li} className=${`text-sm leading-relaxed ${line.startsWith('{') || line.startsWith('POST') || line.startsWith('X-API') || line.startsWith('"') || line.startsWith('}') ? 'font-mono text-xs bg-gray-50 dark:bg-midnight-900/60 px-4 py-1 rounded-lg text-gray-800 dark:text-gray-300' : 'text-gray-600 dark:text-midnight-400'}`}>${line}</p>
+                                                <p key=${li} className=${`text-sm leading-relaxed ${line.startsWith('{') || line.startsWith('POST') || line.startsWith('X-API') || line.startsWith('"') || line.startsWith('}') ? 'font-mono text-xs bg-gray-50 dark:bg-midnight-900/60 px-4 py-1 rounded-lg text-gray-800 dark:text-gray-300' : 'text-gray-600 dark:text-midnight-400'}`}>${brandText(line)}</p>
                                             ` : html`<div key=${li} className="h-2"></div>`)}
                                         </div>
                                     ` : null}
@@ -413,7 +416,7 @@ export const DocsPage = () => {
                                             ${block.list.map((item, ii) => html`
                                                 <li key=${ii} className="flex items-start gap-3 text-sm text-gray-600 dark:text-midnight-400">
                                                     <span className="w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${colors.bg.replace('/20', '/80')} ${colors.text}"></span>
-                                                    ${item}
+                                                    ${brandText(item)}
                                                 </li>
                                             `)}
                                         </ul>
@@ -430,7 +433,7 @@ export const DocsPage = () => {
                                     className="flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-primary-600 dark:text-midnight-400 dark:hover:text-primary-400 transition-colors"
                                 >
                                     <${Icon} name="arrow-left" size=${16} />
-                                    ${sections[sections.findIndex(s => s.id === activeSection) - 1].title}
+                                    ${brandText(sections[sections.findIndex(s => s.id === activeSection) - 1].title)}
                                 </button>
                             ` : html`<div></div>`}
                             ${sections.findIndex(s => s.id === activeSection) < sections.length - 1 ? html`
@@ -438,7 +441,7 @@ export const DocsPage = () => {
                                     onClick=${() => setActiveSection(sections[sections.findIndex(s => s.id === activeSection) + 1].id)}
                                     className="flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-primary-600 dark:text-midnight-400 dark:hover:text-primary-400 transition-colors"
                                 >
-                                    ${sections[sections.findIndex(s => s.id === activeSection) + 1].title}
+                                    ${brandText(sections[sections.findIndex(s => s.id === activeSection) + 1].title)}
                                     <${Icon} name="arrow-right" size=${16} />
                                 </button>
                             ` : html`<div></div>`}

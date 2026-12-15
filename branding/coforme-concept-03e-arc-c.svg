@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" role="img" aria-labelledby="title desc">
+  <title id="title">Coforme Arc C logo concept</title>
+  <desc id="desc">A blue circular ring interrupted at both sides by a bold white C, leaving clean top and bottom arcs.</desc>
+  <g transform="translate(35 35)">
+    <circle cx="85" cy="85" r="72" fill="none" stroke="#1d4ed8" stroke-width="25" stroke-linecap="butt" stroke-dasharray="126 96 126 96" transform="rotate(-45 85 85)"/>
+    <path d="M122 44c-11-10-25-16-41-16-32 0-57 25-57 57s25 57 57 57c16 0 30-6 41-16" fill="none" stroke="white" stroke-width="23" stroke-linecap="round"/>
+    <circle cx="143" cy="28" r="11" fill="#fbbf24"/>
+  </g>
+  <text x="235" y="157" fill="#111827" font-family="Avenir Next, Montserrat, sans-serif" font-size="96" font-weight="800" letter-spacing="-4">coforme</text>
+  <text x="244" y="198" fill="#64748b" font-family="Avenir Next, Montserrat, sans-serif" font-size="19" font-weight="600" letter-spacing="5">SIMPLE. HUMAN. CONNECTED.</text>
+</svg>

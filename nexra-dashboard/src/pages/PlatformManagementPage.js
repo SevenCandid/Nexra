@@ -330,7 +330,7 @@ export const PlatformManagementPage = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 className="text-2xl font-bold dark:text-white">Platform Management</h2>
-                    <p className="text-sm text-gray-500 dark:text-midnight-400 mt-1">Manage all users and organizations on the NEXRA platform.</p>
+                    <p className="text-sm text-gray-500 dark:text-midnight-400 mt-1">Manage all users and organizations on the COFORME platform.</p>
                 </div>
             </div>
 

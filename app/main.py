@@ -141,7 +141,7 @@ app.include_router(api_router, prefix=settings.API_STR)
 # Health check
 @app.get("/")
 async def root():
-    return {"message": "NEXRA Messaging API is running", "status": "ok"}
+    return {"message": "COFORME Messaging API is running", "status": "ok"}
 
 # Serve the dashboard as static files
 app.mount("/nexra-dashboard", StaticFiles(directory="nexra-dashboard", html=True), name="nexra-dashboard")

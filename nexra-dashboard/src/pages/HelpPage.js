@@ -83,7 +83,7 @@ const faqData = [
             },
             {
                 q: 'What payment methods are supported?',
-                a: 'NEXRA supports MTN Mobile Money, Vodafone Cash, AirtelTigo Money, and bank transfer. Payment confirmations are instant for mobile money.'
+                a: 'COFORME supports MTN Mobile Money, Vodafone Cash, AirtelTigo Money, and bank transfer. Payment confirmations are instant for mobile money.'
             },
             {
                 q: 'What happens if I run out of credits mid-campaign?',
@@ -106,7 +106,7 @@ const faqData = [
             },
             {
                 q: 'How do I receive delivery reports on my server?',
-                a: "Set up a Webhook under Developer → Webhooks. Enter your publicly accessible URL and NEXRA will POST a signed JSON payload to it every time a message is delivered or fails."
+                a: "Set up a Webhook under Developer → Webhooks. Enter your publicly accessible URL and COFORME will POST a signed JSON payload to it every time a message is delivered or fails."
             },
         ]
     },

@@ -408,7 +408,7 @@ export const CreateCampaignPage = () => {
                             onChange=${(e) => setFormData({ ...formData, template: e.target.value })}
                             className="w-full px-4 py-3 bg-gray-50 dark:bg-midnight-900/50 border border-gray-200 dark:border-midnight-800 rounded-2xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all text-sm lg:text-base text-gray-900 dark:text-white"
                             rows=${6}
-                            placeholder="Hi {name}, welcome to NEXRA!"
+                            placeholder="Hi {name}, welcome to COFORME!"
                             required
                         />
                         ${(() => {

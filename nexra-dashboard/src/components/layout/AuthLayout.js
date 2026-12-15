@@ -11,9 +11,9 @@ export const AuthLayout = ({ children, isLogin, loginType }) => {
         <div className="h-[100dvh] w-full bg-white dark:bg-midnight-950 overflow-hidden flex items-center justify-center p-4">
             <div className="w-full max-w-md space-y-8 animate-pop-in">
                 <div className="text-center">
-                    <img src="assets/NEXRA_IconAbove.png" className="h-20 mx-auto mb-4 object-contain" />
+                    <img src="assets/coforme-mark.svg" className="h-20 w-20 mx-auto mb-4 object-contain" alt="COFORME" />
                     <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-                        NEXRA <span className="text-primary-600">Admin</span>
+                        COFORME <span className="text-primary-600">Admin</span>
                     </h1>
                     <p className="text-gray-500 dark:text-midnight-400 mt-2">
                         ${subtitle}
@@ -24,7 +24,7 @@ export const AuthLayout = ({ children, isLogin, loginType }) => {
                     ${children}
                 </${Card}>
                 <p className="text-center text-xs text-gray-400">
-                    Protected by NEXRA Security Stack v2.0
+                    Protected by COFORME Security Stack v2.0
                 </p>
             </div>
         </div>

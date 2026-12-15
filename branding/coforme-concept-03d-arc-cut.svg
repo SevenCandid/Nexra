@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" role="img" aria-labelledby="title desc">
+  <title id="title">Coforme Arc Cut logo concept</title>
+  <desc id="desc">A contained circular mark made from upper and lower blue arcs interrupted by a white C.</desc>
+  <g transform="translate(35 35)">
+    <circle cx="85" cy="85" r="73" fill="none" stroke="#1d4ed8" stroke-width="25" stroke-linecap="round" stroke-dasharray="155 80 155 80" transform="rotate(-45 85 85)"/>
+    <path d="M119 45c-10-10-24-16-39-16-31 0-56 25-56 56s25 56 56 56c15 0 29-6 39-16" fill="none" stroke="white" stroke-width="21" stroke-linecap="round"/>
+    <circle cx="143" cy="28" r="11" fill="#fbbf24"/>
+  </g>
+  <text x="235" y="157" fill="#111827" font-family="Avenir Next, Montserrat, sans-serif" font-size="96" font-weight="800" letter-spacing="-4">coforme</text>
+  <text x="244" y="198" fill="#64748b" font-family="Avenir Next, Montserrat, sans-serif" font-size="19" font-weight="600" letter-spacing="5">SIMPLE. HUMAN. CONNECTED.</text>
+</svg>

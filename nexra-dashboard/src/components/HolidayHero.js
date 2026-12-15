@@ -57,7 +57,7 @@ export const HolidayHero = () => {
                     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/20">
                         <${Icon} name="sparkles" size=${14} />
                     </span>
-                    <span className="text-[9px] font-black uppercase tracking-[0.28em]">NEXRA Holiday Season</span>
+                    <span className="text-[9px] font-black uppercase tracking-[0.28em]">COFORME Holiday Season</span>
                 </div>
                 <h2 className="max-w-md text-[1.35rem] font-black leading-[1.05] tracking-tight text-white sm:text-3xl">Make every message feel like a gift.</h2>
                 <p className="mt-2 max-w-sm text-[10px] leading-relaxed text-emerald-50/75 sm:text-sm">Reach your customers with a little extra warmth this festive season.</p>

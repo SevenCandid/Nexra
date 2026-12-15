@@ -29,7 +29,7 @@ export const AdminSidebar = ({ currentPage, onNavigate }) => {
     return html`
         <aside className="hidden lg:flex lg:flex-col lg:w-72 bg-white dark:bg-midnight-950 border-r border-gray-200 dark:border-midnight-800 h-screen sticky top-0 transition-colors overflow-hidden">
             <div className="p-6 border-b border-gray-200 dark:border-midnight-800 flex justify-center flex-shrink-0">
-                <img src="assets/NEXRA_IconBeside.png" alt="NEXRA Admin" className="h-14 lg:h-16 object-contain" />
+                <div className="flex items-center gap-2"><img src="assets/coforme-mark.svg" alt="COFORME Admin" className="h-10 w-10 object-contain" /><span className="text-xl font-black tracking-tight text-slate-900 dark:text-white">COFORME</span></div>
             </div>
 
             <nav className="flex-1 p-4 space-y-4 overflow-y-auto no-scrollbar">

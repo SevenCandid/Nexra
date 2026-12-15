@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" role="img" aria-labelledby="title desc">
+  <title id="title">Coforme Frame logo concept</title>
+  <desc id="desc">A modern cobalt frame enclosing a white C and amber connection point beside the Coforme wordmark.</desc>
+  <g transform="translate(35 35)">
+    <rect width="170" height="170" rx="44" fill="#1d4ed8"/>
+    <path d="M128 53c-12-13-29-21-48-21-37 0-67 30-67 67s30 67 67 67c19 0 36-8 48-21" fill="none" stroke="white" stroke-width="19" stroke-linecap="round"/>
+    <circle cx="132" cy="50" r="13" fill="#fbbf24"/>
+  </g>
+  <text x="260" y="157" fill="#111827" font-family="Avenir Next, Montserrat, sans-serif" font-size="96" font-weight="800" letter-spacing="-4">coforme</text>
+  <text x="269" y="198" fill="#64748b" font-family="Avenir Next, Montserrat, sans-serif" font-size="19" font-weight="600" letter-spacing="5">SIMPLE. HUMAN. CONNECTED.</text>
+</svg>

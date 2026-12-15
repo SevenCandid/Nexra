@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "NEXRA Messaging Platform"
+    PROJECT_NAME: str = "COFORME Messaging Platform"
     VERSION: str = "1.0.0"
     API_STR: str = "/api/v1"
     SECRET_KEY: str

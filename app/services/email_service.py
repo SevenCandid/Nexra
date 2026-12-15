@@ -74,7 +74,7 @@ async def send_sender_id_status_email(
         {comment_section}
         {verification_section}
         <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;">
-        <p style="color: #888; font-size: 12px;">NEXRA Messaging Platform</p>
+        <p style="color: #888; font-size: 12px;">COFORME Messaging Platform</p>
     </div>
     """
     body_text = (
@@ -82,7 +82,7 @@ async def send_sender_id_status_email(
         f"{f'Comment: {comment}' if comment else ''} "
         f"{f'Verification: {verification_url}' if verification_url else ''}"
     )
-    subject = f"NEXRA: Sender ID '{sender_id}' {status_label}"
+    subject = f"COFORME: Sender ID '{sender_id}' {status_label}"
 
     await send_email(to_email, subject, body_html, body_text)
 
@@ -116,7 +116,7 @@ async def send_low_balance_email(
         </p>
         
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0 20px 0;">
-        <p style="color: #64748b; font-size: 12px; margin: 0;">NEXRA Messaging Platform • Automated Billing System</p>
+        <p style="color: #64748b; font-size: 12px; margin: 0;">COFORME Messaging Platform • Automated Billing System</p>
     </div>
     """
     

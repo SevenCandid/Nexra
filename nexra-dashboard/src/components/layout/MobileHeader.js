@@ -29,7 +29,7 @@ export const MobileHeader = ({ title }) => {
     return html`
         <header className="lg:hidden sticky top-0 z-50 bg-white/80 dark:bg-midnight-950/80 backdrop-blur-md border-b border-gray-100 dark:border-midnight-800 px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-                <img src="assets/NEXRA_IconAbove.png" alt="NEXRA" className="h-8 w-auto" />
+                <div className="flex items-center gap-2 text-sm font-black tracking-tight text-primary-700 dark:text-white"><img src="assets/coforme-mark.svg" alt="Coforme" className="h-7 w-7" />COFORME</div>
                 <h1 className="text-lg font-bold text-gray-900 dark:text-white truncate max-w-[150px] sm:max-w-none">${title}</h1>
             </div>
             <div className="flex items-center gap-4">

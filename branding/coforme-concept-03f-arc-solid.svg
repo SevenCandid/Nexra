@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" role="img" aria-labelledby="title desc">
+  <title id="title">Coforme Arc Solid logo concept</title>
+  <desc id="desc">A solid blue circle with a white C-shaped cutout that reveals the background and creates upper and lower arc shapes.</desc>
+  <g transform="translate(35 35)">
+    <circle cx="85" cy="85" r="85" fill="#1d4ed8"/>
+    <path d="M131 44c-12-12-29-19-47-19-34 0-61 27-61 60s27 60 61 60c18 0 35-7 47-19" fill="none" stroke="white" stroke-width="24" stroke-linecap="round"/>
+    <circle cx="145" cy="25" r="12" fill="#fbbf24"/>
+  </g>
+  <text x="235" y="157" fill="#111827" font-family="Avenir Next, Montserrat, sans-serif" font-size="96" font-weight="800" letter-spacing="-4">coforme</text>
+  <text x="244" y="198" fill="#64748b" font-family="Avenir Next, Montserrat, sans-serif" font-size="19" font-weight="600" letter-spacing="5">SIMPLE. HUMAN. CONNECTED.</text>
+</svg>

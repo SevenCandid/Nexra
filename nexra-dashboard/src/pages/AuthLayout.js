@@ -14,7 +14,7 @@ export const AuthLayout = ({ children, view, setView, isLogin }) => {
                 <div className="absolute bottom-32 left-4 w-20 h-20 bg-blue-400/10 rounded-full blur-2xl auth-orb-drift pointer-events-none" style=${{ animationDelay: '1.2s' }}></div>
                 
                 <div className="relative z-10 flex items-center justify-between shrink-0 auth-reveal auth-delay-1">
-                    <img src="assets/NEXRA_IconBeside.png" alt="NEXRA" className="h-14 sm:h-16 object-contain dark:contrast-125 hover:opacity-80 transition-opacity" />
+                    <div className="flex items-center gap-2 text-xl font-black tracking-tight text-primary-700 dark:text-white"><img src="assets/coforme-mark.svg" alt="COFORME" className="h-10 w-10" />COFORME</div>
                     
                     <button onClick=${() => setView('form')} className="lg:hidden text-sm font-semibold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-4 py-2 rounded-full flex items-center gap-1 active:scale-95 transition-transform">
                         ${isLogin ? 'Sign In' : 'Sign Up'} <${Icon} name="arrow-right" size=${16} />
@@ -28,7 +28,7 @@ export const AuthLayout = ({ children, view, setView, isLogin }) => {
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary-500"></span>
                             </span>
-                            NEXRA SMS Gateway 2.0
+                            COFORME Messaging Platform
                         </div>
                         <h1 className="auth-reveal auth-delay-3 text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white leading-tight tracking-tight">
                             Communicate with <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-600 via-blue-500 to-primary-400 auth-gradient-text">impact.</span>
@@ -42,7 +42,7 @@ export const AuthLayout = ({ children, view, setView, isLogin }) => {
                         <div className="absolute inset-0 bg-gradient-to-tr from-primary-500/20 to-transparent rounded-full blur-[80px] auth-orb-drift"></div>
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
                             <div className="auth-logo-pulse w-28 h-28 sm:w-32 sm:h-32 bg-white dark:bg-midnight-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-midnight-800 p-3 sm:p-4 flex items-center justify-center">
-                                <img src="assets/NEXRA_IconAbove.png" alt="" className="w-full h-full object-contain drop-shadow-xl" />
+                                <img src="assets/coforme-mark.svg" alt="" className="w-full h-full object-contain drop-shadow-xl" />
                             </div>
                         </div>
                         
@@ -78,7 +78,7 @@ export const AuthLayout = ({ children, view, setView, isLogin }) => {
                 </div>
 
                 <footer className="relative z-10 shrink-0 flex items-center justify-between text-xs text-gray-500 dark:text-gray-500 font-medium pt-3 border-t border-gray-100/80 dark:border-midnight-800/80 bg-[#f8fafc]/90 dark:bg-midnight-950/90 backdrop-blur-sm auth-reveal auth-delay-5">
-                    <span>© 2026 NEXRA</span>
+                    <span>© 2026 COFORME</span>
                     <div className="flex gap-4">
                         <a href="#" className="hover:text-gray-900 dark:hover:text-gray-300 transition-colors">Privacy</a>
                         <a href="#" className="hover:text-gray-900 dark:hover:text-gray-300 transition-colors">Terms</a>
@@ -97,7 +97,7 @@ export const AuthLayout = ({ children, view, setView, isLogin }) => {
 
                 <div className="w-full max-w-[360px] mx-auto space-y-6 lg:space-y-8">
                     <div className="text-center auth-reveal auth-delay-2">
-                        <img src="assets/NEXRA_IconAbove.png" className="h-[72px] sm:h-20 mx-auto -mt-6 mb-4 lg:hidden object-contain" alt="NEXRA" />
+                        <img src="assets/coforme-mark.svg" className="h-[72px] sm:h-20 mx-auto -mt-6 mb-4 lg:hidden object-contain" alt="COFORME" />
                         ${children[0] /* Header Text */}
                     </div>
                     

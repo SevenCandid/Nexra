@@ -5,7 +5,7 @@ import { Icon } from './ui/Icon.js';
 
 const TOUR_STEPS = [
     {
-        title: 'Welcome to NEXRA! 🎉',
+        title: 'Welcome to COFORME! 🎉',
         content: 'Your powerful SMS engagement platform. We will take you through a quick 3-step tour to help you launch your first campaign in minutes.',
         icon: 'rocket',
         color: 'text-blue-500',
@@ -73,7 +73,7 @@ export const TourModal = () => {
     const stepInfo = TOUR_STEPS[currentStep];
 
     return html`
-        <${Modal} isOpen=${isOpen} onClose=${completeTour} title="Get Started with NEXRA">
+        <${Modal} isOpen=${isOpen} onClose=${completeTour} title="Get Started with COFORME">
             <div className="flex flex-col items-center text-center space-y-6 py-4 animate-in fade-in zoom-in-95 duration-300" key=${currentStep}>
                 
                 <div className=${`w-24 h-24 rounded-full flex items-center justify-center ${stepInfo.bg} ${stepInfo.color} mb-2 shadow-inner`}>

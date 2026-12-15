@@ -54,7 +54,7 @@ export const CompleteProfileModal = ({ user, onComplete }) => {
                     </div>
 
                     <p className="text-sm text-gray-600 dark:text-gray-400 mb-6 leading-relaxed">
-                        To secure your account and enable SMS sending features, please link a valid mobile number to your Nexra account.
+                        To secure your account and enable SMS sending features, please link a valid mobile number to your COFORME account.
                     </p>
 
                     <form onSubmit=${handleSubmit} className="space-y-6">

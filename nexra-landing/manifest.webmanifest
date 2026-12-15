@@ -1,6 +1,6 @@
 {
-  "name": "NEXRA SMS Platform",
-  "short_name": "NEXRA",
+  "name": "COFORME Messaging Platform",
+  "short_name": "COFORME",
   "description": "Fast, reliable SMS campaigns and customer communication.",
   "start_url": "./index.html",
   "scope": "./",
@@ -9,7 +9,7 @@
   "theme_color": "#2563eb",
   "orientation": "portrait-primary",
   "icons": [
-    { "src": "assets/NEXRA_IconOnly.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
-    { "src": "assets/favicon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+    { "src": "assets/coforme-mark.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "assets/coforme-mark.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }

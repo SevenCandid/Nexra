@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title>Coforme</title>
+  <desc>A solid blue circle with a C-shaped cutout and yellow accent.</desc>
+  <defs><mask id="cutout"><rect width="512" height="512" fill="white"/><path d="M350 150c-30-24-67-36-106-36-94 0-170 76-170 170s76 170 170 170c39 0 76-12 106-36" fill="none" stroke="black" stroke-width="84" stroke-linecap="round"/></mask></defs>
+  <circle cx="256" cy="256" r="256" fill="#2453d4" mask="url(#cutout)"/>
+  <circle cx="416" cy="420" r="36" fill="#fbbf24"/>
+</svg>

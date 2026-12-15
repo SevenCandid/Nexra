@@ -128,14 +128,14 @@ export const APIDocsPage = () => {
         curl: `curl -X POST "https://your-domain.com/api/v1/sms/send" \\
      -H "X-API-Key: YOUR_API_KEY" \\
      -H "Content-Type: application/json" \\
-     -d '{"recipient":"23324XXXXXXX","sender":"NEXRA","message":"Hello!"}'`,
+     -d '{"recipient":"23324XXXXXXX","sender":"YOUR_SENDER_ID","message":"Hello!"}'`,
         python: `import requests
 
 headers = {"X-API-Key": "YOUR_API_KEY"}
 data = {
     "recipient": "23324XXXXXXX",
-    "sender": "NEXRA",
-    "message": "Hello from Nexra!"
+    "sender": "YOUR_SENDER_ID",
+    "message": "Hello from COFORME!"
 }
 response = requests.post(
     "https://your-domain.com/api/v1/sms/send",
@@ -150,8 +150,8 @@ print(response.json())`,
   },
   body: JSON.stringify({
     recipient: '23324XXXXXXX',
-    sender: 'NEXRA',
-    message: 'Hello from Nexra!'
+    sender: 'YOUR_SENDER_ID',
+    message: 'Hello from COFORME!'
   })
 });
 const data = await response.json();
@@ -168,7 +168,7 @@ console.log(data);`
                             <span className="w-2 h-2 rounded-full bg-primary-500 animate-pulse" />
                             <span className="text-[10px] font-black text-primary-600 dark:text-primary-400 uppercase tracking-widest">Developer API</span>
                         </div>
-                        <h2 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white leading-tight">Build with NEXRA</h2>
+                        <h2 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white leading-tight">Build with COFORME</h2>
                         <p className="text-gray-500 dark:text-midnight-400 text-sm max-w-md">Programmatically send SMS, manage contacts, and track delivery with our REST API.</p>
                         <${Button} variant="primary" onClick=${() => setShowNewKeyModal(true)} className="rounded-2xl px-6 shadow-glow mt-2">
                             <${Icon} name="plus" size=${18} className="mr-2" />
@@ -341,7 +341,7 @@ console.log(data);`
             <${Modal} isOpen=${showNewWebhookModal} onClose=${() => setShowNewWebhookModal(false)} title="Add Webhook Endpoint">
                 <form onSubmit=${handleCreateWebhook} className="space-y-5 pt-2">
                     <p className="text-sm text-gray-500 dark:text-midnight-500 font-medium">
-                        Nexra will send a signed HTTP POST to this URL whenever a message is delivered or fails.
+                        COFORME will send a signed HTTP POST to this URL whenever a message is delivered or fails.
                     </p>
                     <${Input}
                         label="Endpoint URL"

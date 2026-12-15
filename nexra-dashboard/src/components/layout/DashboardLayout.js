@@ -12,6 +12,7 @@ import { SeasonalExperience } from './SeasonalExperience.js';
 import { CommandPalette } from '../ui/CommandPalette.js';
 import { Icon } from '../ui/Icon.js';
 import { FeedbackModal } from '../FeedbackModal.js';
+import { BrandAnnouncement } from './BrandAnnouncement.js';
 
 export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     const { logout } = useAuth();
@@ -146,11 +147,11 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
         'sender-ids': { title: 'Sender IDs', subtitle: 'Manage your verified sending names' },
         'sender-ids-verify': { title: 'Sender ID Verification', subtitle: 'Upload supporting documents for review' },
         templates: { title: 'Templates', subtitle: 'Manage your reusable message templates' },
-        help: { title: 'Help Center', subtitle: 'Everything you need to know about NEXRA' },
-        'api-docs': { title: 'Developer API', subtitle: 'Integrate NEXRA into your own applications' },
+        help: { title: 'Help Center', subtitle: 'Everything you need to know about COFORME' },
+        'api-docs': { title: 'Developer API', subtitle: 'Integrate COFORME into your own applications' },
         'admin-reports': { title: 'Business Overview', subtitle: 'Platform-wide financial health and metrics' },
         'admin-transactions': { title: 'Transaction Ledger', subtitle: 'All Paystack payments and admin-credited transactions' },
-        review: { title: 'Review NEXRA', subtitle: 'Share your experience with the platform' },
+        review: { title: 'Review COFORME', subtitle: 'Share your experience with the platform' },
     };
 
     const routeKey = currentPage === 'sender-ids' && window.location.hash.includes('/verify/')
@@ -165,6 +166,7 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     return html`
         <div className="flex flex-col h-[100dvh] overflow-hidden bg-[#f8fafc] dark:bg-midnight-950 transition-colors">
             <${SeasonalExperience} />
+            <${BrandAnnouncement} />
             <${AnnouncementBanner} />
             <div className="flex-1 flex min-h-0 relative">
                 <${Sidebar} currentPage=${currentPage} onNavigate=${onNavigate} onReportIssue=${() => setIsBugReportOpen(true)} />

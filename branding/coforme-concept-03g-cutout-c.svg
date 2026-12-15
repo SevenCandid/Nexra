@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" role="img" aria-labelledby="title desc">
+  <title id="title">Coforme Cutout C logo concept</title>
+  <desc id="desc">A solid blue circle with a C-shaped transparent cutout, making the C part of the circle itself.</desc>
+  <defs>
+    <mask id="cutout">
+      <rect width="220" height="220" fill="white"/>
+      <path d="M137 48c-13-14-31-22-51-22-37 0-67 30-67 67s30 67 67 67c20 0 38-8 51-22" fill="none" stroke="black" stroke-width="27" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <g transform="translate(35 35)">
+    <circle cx="85" cy="85" r="85" fill="#1d4ed8" mask="url(#cutout)"/>
+    <circle cx="145" cy="25" r="12" fill="#fbbf24"/>
+  </g>
+  <text x="235" y="157" fill="#111827" font-family="Avenir Next, Montserrat, sans-serif" font-size="96" font-weight="800" letter-spacing="-4">coforme</text>
+</svg>

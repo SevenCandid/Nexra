@@ -24,7 +24,7 @@ export const Header = ({ user, balance, onLogout, title, subtitle, onBack, onQui
                 <div className="px-2 pb-2 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
                         <div className="dark:bg-white/10 dark:p-0 dark:px-1 dark:rounded-lg dark:border dark:border-white/10 transition-all">
-                            <img src="assets/NEXRA_IconBeside.png" alt="NEXRA Logo" className="h-8 object-contain dark:contrast-125" />
+                            <div className="flex items-center gap-2 text-sm font-black tracking-tight text-primary-700 dark:text-white"><img src="assets/coforme-mark.svg" alt="Coforme" className="h-7 w-7" />COFORME</div>
                         </div>
                     </div>
 
@@ -93,7 +93,7 @@ export const Header = ({ user, balance, onLogout, title, subtitle, onBack, onQui
                             </a>
                             <a href="#/review" className="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 dark:text-midnight-200 hover:bg-gray-50 dark:hover:bg-midnight-800 transition-colors">
                                 <${Icon} name="star" size=${16} className="text-amber-400" />
-                                Review NEXRA
+                                Review Coforme
                             </a>
                             <button onClick=${onReportIssue} className="flex w-full items-center gap-2 px-4 py-3 text-sm text-gray-700 dark:text-midnight-200 hover:bg-gray-50 dark:hover:bg-midnight-800 text-left transition-colors">
                                 <${Icon} name="bug" size=${16} className="text-rose-400 dark:text-rose-500" />
@@ -227,7 +227,7 @@ export const Header = ({ user, balance, onLogout, title, subtitle, onBack, onQui
                                 role="menuitem"
                             >
                                 <${Icon} name="star" size=${16} className="text-amber-400" />
-                                Review NEXRA
+                                Review Coforme
                             </a>
                             <button
                                 onClick=${onReportIssue}

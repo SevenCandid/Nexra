@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" role="img" aria-labelledby="title desc">
+  <title id="title">Coforme Frame Lift logo concept</title>
+  <desc id="desc">A rounded blue frame rises from the lower curve of a white C, with an amber connection point.</desc>
+  <g transform="translate(35 35)">
+    <path d="M49 155V44c0-15 12-27 27-27h75c15 0 27 12 27 27v63l27-28v76c0 15-12 27-27 27h-75c-15 0-27-12-27-27Z" fill="#1d4ed8"/>
+    <path d="M137 55c-10-10-24-16-39-16-30 0-54 24-54 54s24 54 54 54c15 0 29-6 39-16" fill="none" stroke="white" stroke-width="17" stroke-linecap="round"/>
+    <path d="M100 147c18 0 35-7 47-19" fill="none" stroke="white" stroke-width="17" stroke-linecap="round"/>
+    <circle cx="158" cy="45" r="12" fill="#fbbf24"/>
+  </g>
+  <text x="260" y="157" fill="#111827" font-family="Avenir Next, Montserrat, sans-serif" font-size="96" font-weight="800" letter-spacing="-4">coforme</text>
+  <text x="269" y="198" fill="#64748b" font-family="Avenir Next, Montserrat, sans-serif" font-size="19" font-weight="600" letter-spacing="5">SIMPLE. HUMAN. CONNECTED.</text>
+</svg>

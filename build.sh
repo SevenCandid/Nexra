@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-echo "Building NEXRA full site..."
+echo "Building COFORME full site..."
 
 # Create clean distribution directory
 rm -rf dist

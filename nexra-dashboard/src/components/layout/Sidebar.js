@@ -15,7 +15,7 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
         { id: 'messages', label: 'Messages', icon: 'message-square' },
         { id: 'pricing', label: 'Wallet & Credits', icon: 'credit-card' },
         { id: 'settings', label: 'Settings', icon: 'settings' },
-        { id: 'review', label: 'Review NEXRA', icon: 'star', isReview: true },
+        { id: 'review', label: 'Review Coforme', icon: 'star', isReview: true },
         { id: 'report-issue', label: 'Report Issue', icon: 'alert-triangle', isReport: true }
     ];
 
@@ -25,7 +25,7 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
         <aside className="hidden lg:flex lg:flex-col lg:w-72 bg-white dark:bg-midnight-950 border-r border-gray-200 dark:border-midnight-800 h-screen sticky top-0 overflow-y-auto custom-scrollbar transition-colors">
             <div className="p-4 border-b border-gray-200 dark:border-midnight-800 flex justify-center">
                 <div className="dark:bg-white/5 dark:p-1 dark:rounded-xl dark:border dark:border-white/5 transition-all">
-                    <img src="assets/NEXRA_IconBeside.png" alt="NEXRA Logo" className="h-10 lg:h-12 object-contain dark:contrast-125" />
+                    <div className="flex items-center gap-2 text-xl font-black tracking-tight text-primary-700 dark:text-white"><img src="assets/coforme-mark.svg" alt="Coforme" className="h-9 w-9" />COFORME</div>
                 </div>
             </div>
 

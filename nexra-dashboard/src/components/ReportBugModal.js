@@ -63,7 +63,7 @@ export const ReportBugModal = ({ isOpen, onClose }) => {
                                 <${Icon} name="check" size=${24} />
                             </div>
                             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Report Submitted!</h3>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">Thank you for helping us improve NEXRA. Our team will look into this right away.</p>
+                            <p className="text-sm text-gray-500 dark:text-gray-400">Thank you for helping us improve COFORME. Our team will look into this right away.</p>
                         </div>
                     ` : html`
                         <form onSubmit=${handleSubmit} className="space-y-4">
