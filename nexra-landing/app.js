@@ -424,6 +424,55 @@ function setupLandingAnalytics() {
     });
 }
 
+function replaceTestimonialSlide(slide, review) {
+    slide.replaceChildren();
+    slide.className = 'testimonial-slide w-full flex-shrink-0 p-6 text-white relative';
+
+    const content = document.createElement('div');
+    content.className = 'relative z-10';
+    const stars = document.createElement('div');
+    stars.className = 'flex gap-1 mb-4 text-amber-400 text-lg';
+    stars.textContent = `${'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 5)))}${'☆'.repeat(5 - Math.max(1, Math.min(5, Number(review.rating) || 5)))}`;
+
+    const quote = document.createElement('p');
+    quote.className = 'text-sm text-slate-300 leading-relaxed mb-6';
+    quote.textContent = `"${review.comment}"`;
+
+    const identity = document.createElement('div');
+    identity.className = 'flex items-center gap-3';
+    const initials = document.createElement('div');
+    initials.className = 'w-8 h-8 bg-emerald-600/30 text-emerald-400 rounded-full flex items-center justify-center font-bold text-xs';
+    initials.textContent = 'VC';
+    const label = document.createElement('div');
+    const name = document.createElement('h4');
+    name.className = 'font-semibold text-sm leading-none text-slate-200';
+    name.textContent = review.organization_name || 'Verified NEXRA Client';
+    const role = document.createElement('p');
+    role.className = 'text-slate-500 text-xs mt-1';
+    role.textContent = 'NEXRA client';
+    label.append(name, role);
+    identity.append(initials, label);
+    content.append(stars, quote, identity);
+    slide.append(content);
+}
+
+async function loadFeaturedTestimonials() {
+    const track = document.querySelector('.testimonial-track');
+    const slides = track ? track.querySelectorAll('.testimonial-slide') : [];
+    if (!track || slides.length === 0) return;
+    try {
+        const response = await fetch(`${PUBLIC_API_URL}/reviews/featured?limit=${slides.length}`);
+        if (!response.ok) return;
+        const reviews = await response.json();
+        reviews.slice(0, slides.length).forEach((review, index) => {
+            replaceTestimonialSlide(slides[index], review);
+        });
+    } catch (error) {
+        // Keep the trusted fallback testimonials when the API is unavailable.
+        console.warn('Featured testimonials unavailable:', error);
+    }
+}
+
 async function applySeasonalSetting() {
     try {
         const response = await fetch(`${PUBLIC_API_URL}/public/settings`);
@@ -467,6 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupSmoothScroll();
     setupLandingAnalytics();
     applySeasonalSetting();
+    loadFeaturedTestimonials();
 
     // ============================================================================
     // Conversion Tracking & Interactive Features

@@ -16,12 +16,12 @@ export const AdminLoginPage = () => {
         setError('');
         setLoading(true);
         try {
-            const userData = await login(email, password);
+            await login(email, password, loginType === 'master' ? 'superadmin' : 'staff');
             // After login, fetchUser runs and sets user — check role expectation
             // fetchUser already logs out non-superadmins, so we just redirect
             window.location.href = 'admin.html#/approvals';
         } catch (err) {
-            setError(err.response?.data?.detail || 'Invalid credentials');
+            setError(err.response?.data?.detail || err.message || 'Invalid credentials');
         } finally {
             setLoading(false);
         }

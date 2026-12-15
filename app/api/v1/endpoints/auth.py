@@ -447,10 +447,10 @@ async def google_callback(
 async def admin_impersonate(
     user_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(deps.get_current_active_platform_manager)
+    current_user: User = Depends(deps.get_current_active_superadmin)
 ):
     """
-    Superadmin only: Impersonate any user by generating a new access token for their ID.
+    Superadmin only: impersonate a user while preserving the target account's role.
     """
     result = await db.execute(select(User).where(User.id == user_id))
     target_user = result.scalar_one_or_none()

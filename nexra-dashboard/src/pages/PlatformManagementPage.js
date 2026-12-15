@@ -447,9 +447,7 @@ export const PlatformManagementPage = () => {
                                                     <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-indigo-600 hover:bg-indigo-50" title="View campaign activity" onClick=${() => openActivity(item)}>
                                                         <${Icon} name="bar-chart-2" size=${14} />
                                                     </${Button}>
-                                                    <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-primary-600 hover:bg-primary-50" title="Login as this user" onClick=${() => handleImpersonate(item)}>
-                                                        <${Icon} name="user-check" size=${14} />
-                                                    </${Button}>
+                                                    ${user?.role === 'superadmin' && html`<${Button} size="sm" variant="ghost" className="h-8 !px-3 text-primary-600 hover:bg-primary-50" title="Login as this user" onClick=${() => handleImpersonate(item)}><${Icon} name="user-check" size=${14} /></${Button}>`}
                                                 `}
                                                 ${activeTab === 'orgs' && user?.role === 'superadmin' && html`
                                                     <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-indigo-600 hover:bg-indigo-50" title="View campaign activity" onClick=${() => openActivity(item)}>
@@ -525,9 +523,7 @@ export const PlatformManagementPage = () => {
                                         <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-indigo-600" title="Campaign activity" onClick=${() => openActivity(item)}>
                                             <${Icon} name="bar-chart-2" size=${18} />
                                         </${Button}>
-                                        <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-primary-600" title="Impersonate" onClick=${() => handleImpersonate(item)}>
-                                            <${Icon} name="user-check" size=${18} />
-                                        </${Button}>
+                                        ${user?.role === 'superadmin' && html`<${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-primary-600" title="Impersonate" onClick=${() => handleImpersonate(item)}><${Icon} name="user-check" size=${18} /></${Button}>`}
                                     `}
                                     ${activeTab === 'orgs' && user?.role === 'superadmin' && html`
                                         <${Button} size="sm" variant="ghost" className="h-10 w-10 !p-0 text-indigo-600" title="Campaign activity" onClick=${() => openActivity(item)}>

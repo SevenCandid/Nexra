@@ -54,7 +54,7 @@ export const AdminSidebar = ({ currentPage, onNavigate }) => {
                         <span>Transaction Ledger</span>
                     </button>
                      <p className="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 mt-4">Management</p>
-                     <button
+                     ${(user?.role === 'superadmin' || user?.permissions?.manage_sender_ids) && html`<button
                         onClick=${() => onNavigate('approvals')}
                         className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${currentPage === 'approvals'
                             ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-bold'
@@ -62,7 +62,7 @@ export const AdminSidebar = ({ currentPage, onNavigate }) => {
                     >
                         <${Icon} name="check-square" size=${20} />
                         <span>Sender ID Approvals</span>
-                    </button>
+                    </button>`}
                     ${(user?.role === 'superadmin' || user?.permissions?.manage_platform) && html`
                         <button
                             onClick=${() => onNavigate('management')}
@@ -112,6 +112,7 @@ export const AdminSidebar = ({ currentPage, onNavigate }) => {
                             <span>Users Directory</span>
                         </button>
                     `}
+                     ${user?.role === 'superadmin' && html`
                      <p className="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 mt-4">God Mode</p>
                      <button
                         onClick=${() => onNavigate('search')}
@@ -167,6 +168,7 @@ export const AdminSidebar = ({ currentPage, onNavigate }) => {
                         <${Icon} name="settings" size=${20} />
                         <span>Admin Settings</span>
                     </button>
+                    `}
                 </div>
             </nav>
             

@@ -61,10 +61,10 @@ export const AdminMobileMenuDrawer = ({ isOpen, onClose, currentPage, onNavigate
                     <div className="mb-6">
                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Management</p>
                         <div className="space-y-1">
-                            <button onClick=${() => handleNavigate('approvals')} className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${currentPage === 'approvals' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 font-bold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-midnight-900'}">
+                            ${(user?.role === 'superadmin' || user?.permissions?.manage_sender_ids) && html`<button onClick=${() => handleNavigate('approvals')} className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${currentPage === 'approvals' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 font-bold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-midnight-900'}">
                                 <${Icon} name="check-square" size=${20} />
                                 <span>Sender ID Approvals</span>
-                            </button>
+                            </button>`}
                             ${(user?.role === 'superadmin' || user?.permissions?.manage_platform) && html`
                                 <button onClick=${() => handleNavigate('management')} className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${currentPage === 'management' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 font-bold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-midnight-900'}">
                                     <${Icon} name="grid" size=${20} />
@@ -93,7 +93,7 @@ export const AdminMobileMenuDrawer = ({ isOpen, onClose, currentPage, onNavigate
                     </div>
 
                     <!-- God Mode -->
-                    <div className="mb-6">
+                    ${user?.role === 'superadmin' && html`<div className="mb-6">
                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">God Mode</p>
                         <div className="space-y-1">
                             <button onClick=${() => handleNavigate('search')} className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${currentPage === 'search' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 font-bold' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-midnight-900'}">
@@ -121,7 +121,7 @@ export const AdminMobileMenuDrawer = ({ isOpen, onClose, currentPage, onNavigate
                                 <span>My Account</span>
                             </button>
                         </div>
-                    </div>
+                    </div>`}
                 </div>
             </div>
         </div>

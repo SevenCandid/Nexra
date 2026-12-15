@@ -27,6 +27,7 @@ export const AuthProvider = ({ children }) => {
                 showToast('Access denied: You are not a platform administrator.', 'error');
                 logout();
             }
+            return response.data;
         } catch (error) {
             localStorage.removeItem('access_token');
         } finally {
@@ -34,7 +35,7 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const login = async (email, password) => {
+    const login = async (email, password, expectedRole = null) => {
         const formData = new FormData();
         formData.append('username', email);
         formData.append('password', password);
@@ -44,7 +45,15 @@ export const AuthProvider = ({ children }) => {
         });
 
         localStorage.setItem('access_token', response.data.access_token);
-        await fetchUser();
+        const profile = await fetchUser();
+        if (expectedRole && profile?.role !== expectedRole) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            setUser(null);
+            throw new Error(expectedRole === 'superadmin'
+                ? 'This account is not a Superadmin account.'
+                : 'This account is not a Staff account.');
+        }
         return response.data;
     };
 
