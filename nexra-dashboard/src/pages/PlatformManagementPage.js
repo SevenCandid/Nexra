@@ -4,6 +4,54 @@ import { Icon, Button, Badge, Card, Modal, Skeleton, TrendChart, ConfirmModal, I
 import { useToast, useAuth } from '../context/index.js';
 import { AdminStatCard, SystemHealthWidget, PlatformRow, DateFilterDropdown } from '../components/layout/index.js';
 
+const CampaignActivityPage = ({ subject, items, loading, onBack }) => {
+    const totals = items.reduce((acc, item) => ({
+        submitted: acc.submitted + Number(item.total_recipients_submitted || 0),
+        delivered: acc.delivered + Number(item.successful_deliveries || 0),
+        failed: acc.failed + Number(item.failed_deliveries || 0),
+        credits: acc.credits + Number(item.credits_consumed || 0),
+        wallet: acc.wallet + Number(item.wallet_amount_consumed || 0),
+        reversed: acc.reversed + Number(item.total_reversed || 0),
+    }), { submitted: 0, delivered: 0, failed: 0, credits: 0, wallet: 0, reversed: 0 });
+    const metric = (label, value, color) => html`
+        <div className="p-4 rounded-2xl bg-white dark:bg-midnight-900/60 border border-gray-100 dark:border-midnight-800 shadow-sm">
+            <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">${label}</p>
+            <p className=${`mt-2 text-2xl font-black ${color}`}>${value}</p>
+        </div>
+    `;
+    return html`
+        <div className="space-y-6 fade-in max-w-7xl mx-auto">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <${Button} variant="secondary" className="h-10 w-10 !p-0" onClick=${onBack} title="Back to Platform Management"><${Icon} name="arrow-left" size=${18} /></${Button}>
+                    <div><p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-500">Organization Activity</p><h2 className="text-2xl font-bold dark:text-white">${subject?.name || subject?.full_name}</h2><p className="text-sm text-gray-500 dark:text-midnight-400 mt-1">Campaign delivery, billing sources, consumption and reversals.</p></div>
+                </div>
+                <span className="px-3 py-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-600 text-xs font-bold">${items.length} campaigns shown</span>
+            </div>
+            ${loading ? html`<${Card} className="p-12 text-center text-sm text-gray-500">Loading organization activity...</${Card}>` : html`
+                <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+                    ${metric('Submitted', totals.submitted.toLocaleString(), 'text-gray-900 dark:text-white')}
+                    ${metric('Delivered', totals.delivered.toLocaleString(), 'text-emerald-600')}
+                    ${metric('Failed', totals.failed.toLocaleString(), 'text-rose-600')}
+                    ${metric('Credits Used', `GH₵ ${totals.credits.toFixed(2)}`, 'text-indigo-600')}
+                    ${metric('Wallet Used', `GH₵ ${totals.wallet.toFixed(2)}`, 'text-amber-600')}
+                    ${metric('Reversed', `GH₵ ${totals.reversed.toFixed(2)}`, 'text-sky-600')}
+                </div>
+                ${items.length === 0 ? html`<${Card} className="p-12 text-center text-gray-500">No campaign activity recorded for this organization.</${Card}>` : html`
+                    <${Card} className="p-0 overflow-hidden">
+                        <div className="p-5 border-b border-gray-100 dark:border-midnight-800"><h3 className="font-bold text-gray-900 dark:text-white">Campaign Ledger</h3><p className="text-xs text-gray-500 mt-1">Every campaign reconciled against delivery and billing outcomes.</p></div>
+                        <div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-xs"><thead className="bg-gray-50 dark:bg-midnight-900/80 text-gray-400 uppercase tracking-widest"><tr>
+                            <th className="px-5 py-4 text-left">Campaign</th><th className="px-3 py-4 text-right">Submitted</th><th className="px-3 py-4 text-right">Delivered</th><th className="px-3 py-4 text-right">Failed</th><th className="px-3 py-4 text-right">Subscription</th><th className="px-3 py-4 text-right">Wallet</th><th className="px-3 py-4 text-right">Credits Used</th><th className="px-3 py-4 text-right">Wallet Used</th><th className="px-3 py-4 text-right">Reversed</th>
+                        </tr></thead><tbody className="divide-y divide-gray-100 dark:divide-midnight-800">${items.map((item) => html`
+                            <tr key=${item.campaign_id} className="hover:bg-gray-50/70 dark:hover:bg-midnight-900/40"><td className="px-5 py-4"><p className="font-bold text-gray-900 dark:text-white">${item.campaign_name}</p><p className="text-[10px] text-gray-400 mt-1">${new Date(item.created_at).toLocaleString()} · ${item.status}</p></td><td className="px-3 py-4 text-right font-bold">${item.total_recipients_submitted}</td><td className="px-3 py-4 text-right text-emerald-600 font-bold">${item.successful_deliveries}</td><td className="px-3 py-4 text-right text-rose-600 font-bold">${item.failed_deliveries}</td><td className="px-3 py-4 text-right text-indigo-600">${item.messages_covered_by_subscription}</td><td className="px-3 py-4 text-right text-amber-600">${item.messages_charged_to_wallet}</td><td className="px-3 py-4 text-right">GH₵ ${Number(item.credits_consumed).toFixed(2)}</td><td className="px-3 py-4 text-right">GH₵ ${Number(item.wallet_amount_consumed).toFixed(2)}</td><td className="px-3 py-4 text-right text-sky-600">GH₵ ${Number(item.total_reversed).toFixed(2)}</td></tr>
+                        `)}</tbody></table></div>
+                    </${Card}>
+                `}
+            `}
+        </div>
+    `;
+};
+
 export const PlatformManagementPage = () => {
     const { user } = useAuth();
     const { showToast } = useToast();
@@ -273,6 +321,10 @@ export const PlatformManagementPage = () => {
         fetchData(newPage);
     };
 
+    if (activityModal.open) {
+        return html`<${CampaignActivityPage} subject=${activityModal.subject} items=${activityItems} loading=${activityLoading} onBack=${() => setActivityModal({ open: false, subject: null })} />`;
+    }
+
     return html`
         <div className="space-y-6 fade-in max-w-6xl mx-auto">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -411,11 +463,6 @@ export const PlatformManagementPage = () => {
                                                     </${Button}>
                                                     <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-primary-600 hover:bg-primary-50" title="Plan" onClick=${() => openPlanModal(item)}>
                                                         <${Icon} name="credit-card" size=${14} />
-                                                    </${Button}>
-                                                `}
-                                                ${activeTab === 'users' && user?.role === 'superadmin' && item.role !== 'superadmin' && html`
-                                                    <${Button} size="sm" variant="ghost" className="h-8 !px-3 text-amber-600 hover:bg-amber-50" title="Promote" onClick=${() => handlePromote(item)}>
-                                                        <${Icon} name="chevrons-up" size=${14} />
                                                     </${Button}>
                                                 `}
                                                 <${Button} size="sm" variant=${item.is_active ? 'secondary' : 'primary'} className="h-8 !px-3" onClick=${() => handleToggleStatus(item.id, item.is_active)}>

@@ -42,7 +42,7 @@ export const ConfirmModal = ({
     const style = variants[variant] || variants.info;
 
     return html`
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4 sm:p-6 overflow-hidden animate-in fade-in duration-200">
             <!-- Backdrop -->
             <div 
                 className="absolute inset-0 bg-midnight-950/40 backdrop-blur-md"

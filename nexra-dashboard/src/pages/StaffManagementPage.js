@@ -9,9 +9,12 @@ export const StaffManagementPage = () => {
     const [invites, setInvites] = useState([]);
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState(false);
+    const [staffUsers, setStaffUsers] = useState([]);
+    const [confirmPromote, setConfirmPromote] = useState({ open: false, user: null });
 
     useEffect(() => {
         fetchInvites();
+        fetchStaffUsers();
     }, []);
 
     const fetchInvites = async () => {
@@ -22,6 +25,28 @@ export const StaffManagementPage = () => {
             console.error('Failed to fetch invites:', error);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchStaffUsers = async () => {
+        try {
+            const response = await apiClient.get('/platform/users', { params: { limit: 100 } });
+            const users = response.data?.items || [];
+            setStaffUsers(users.filter((item) => item.role === 'staff'));
+        } catch (error) {
+            console.error('Failed to fetch staff users:', error);
+        }
+    };
+
+    const promoteStaff = async () => {
+        if (!confirmPromote.user) return;
+        try {
+            await apiClient.post(`/platform/users/${confirmPromote.user.id}/promote`);
+            showToast(`${confirmPromote.user.full_name || confirmPromote.user.email} promoted to Superadmin`, 'success');
+            setConfirmPromote({ open: false, user: null });
+            fetchStaffUsers();
+        } catch (error) {
+            showToast(error.response?.data?.detail || 'Promotion failed', 'error');
         }
     };
 
@@ -124,6 +149,30 @@ export const StaffManagementPage = () => {
                     `)}
                 </div>
             </${Card}>
+
+            <${Card} className="overflow-hidden">
+                <div className="p-5 border-b border-gray-100 dark:border-midnight-800">
+                    <h3 className="font-bold dark:text-white">Active Staff Accounts</h3>
+                    <p className="text-xs text-gray-500 mt-1">Promote trusted staff members here. Client accounts are not eligible for promotion.</p>
+                </div>
+                ${staffUsers.length === 0 ? html`
+                    <div className="p-8 text-center text-sm text-gray-500">No staff accounts have joined yet.</div>
+                ` : html`
+                    <div className="divide-y divide-gray-100 dark:divide-midnight-800">
+                        ${staffUsers.map((item) => html`
+                            <div key=${item.id} className="p-4 flex items-center justify-between gap-4">
+                                <div className="min-w-0">
+                                    <p className="text-sm font-bold dark:text-white truncate">${item.full_name || item.email}</p>
+                                    <p className="text-xs text-gray-500 truncate">${item.email}</p>
+                                </div>
+                                <${Button} size="sm" variant="ghost" className="text-amber-600 hover:bg-amber-50 shrink-0" onClick=${() => setConfirmPromote({ open: true, user: item })}>
+                                    <${Icon} name="chevrons-up" size=${15} /> Promote
+                                </${Button}>
+                            </div>
+                        `)}
+                    </div>
+                `}
+            </${Card}>
             
             <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30 p-4 rounded-xl flex gap-4">
                 <${Icon} name="shield-alert" size=${24} className="text-amber-600 flex-shrink-0" />
@@ -132,6 +181,16 @@ export const StaffManagementPage = () => {
                     <p>Generated Staff IDs are strictly single-use. Do not share these publicly. Only provide them to trusted employees for their initial registration.</p>
                 </div>
             </div>
+
+            <${ConfirmModal}
+                isOpen=${confirmPromote.open}
+                onClose=${() => setConfirmPromote({ open: false, user: null })}
+                onConfirm=${promoteStaff}
+                title="Promote Staff Member?"
+                message=${`Promote ${confirmPromote.user?.full_name || confirmPromote.user?.email || 'this staff member'} to Superadmin?`}
+                confirmText="Promote Staff"
+                variant="warning"
+            />
         </div>
     `;
 };
