@@ -7,6 +7,12 @@ export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    const startLoginSession = () => {
+        try {
+            window.sessionStorage.setItem('coforme_login_session', window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
+        } catch (_) {}
+    };
+
     useEffect(() => {
         // Check for impersonation token in URL
         const urlParams = new URLSearchParams(window.location.search);
@@ -48,6 +54,7 @@ export const AuthProvider = ({ children }) => {
         });
 
         localStorage.setItem('access_token', response.data.access_token);
+        startLoginSession();
         await fetchUser();
         return response.data;
     };
@@ -55,12 +62,14 @@ export const AuthProvider = ({ children }) => {
     const register = async (data) => {
         const response = await apiClient.post('/auth/register', data);
         localStorage.setItem('access_token', response.data.access_token);
+        startLoginSession();
         await fetchUser();
         return response.data;
     };
 
     const logout = () => {
         localStorage.removeItem('access_token');
+        sessionStorage.removeItem('coforme_login_session');
         setUser(null);
         window.location.hash = '#/login';
     };

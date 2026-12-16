@@ -1,12 +1,26 @@
 import { html, useState } from '../../utils/htm.js';
 import { Icon } from '../ui/Icon.js';
 
-const DISMISS_KEY = 'coforme_brand_announcement_dismissed';
+const SESSION_KEY = 'coforme_login_session';
+
+const getDismissKey = () => {
+    try {
+        let sessionId = window.sessionStorage.getItem(SESSION_KEY);
+        if (!sessionId) {
+            sessionId = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+            window.sessionStorage.setItem(SESSION_KEY, sessionId);
+        }
+        return `coforme_brand_announcement_dismissed:${sessionId}`;
+    } catch (_) {
+        return 'coforme_brand_announcement_dismissed';
+    }
+};
 
 export const BrandAnnouncement = () => {
+    const dismissKey = getDismissKey();
     const [dismissed, setDismissed] = useState(() => {
         try {
-            return window.localStorage.getItem(DISMISS_KEY) === 'true';
+            return window.sessionStorage.getItem(getDismissKey()) === 'true';
         } catch (_) {
             return false;
         }
@@ -16,7 +30,7 @@ export const BrandAnnouncement = () => {
     if (dismissed) return null;
 
     const dismiss = () => {
-        try { window.localStorage.setItem(DISMISS_KEY, 'true'); } catch (_) {}
+        try { window.sessionStorage.setItem(dismissKey, 'true'); } catch (_) {}
         setDismissed(true);
     };
 
