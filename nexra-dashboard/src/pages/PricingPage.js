@@ -68,7 +68,7 @@ const PricingComparison = ({ plansData, userPlan, onBuyPlan, onCancelPlan, onTop
 
                     <div className="mb-6">
                         <div className="flex items-baseline gap-1">
-                            <span className="text-3xl font-black text-gray-900 dark:text-white">${plan.price === 'Custom' ? plan.price : `GH₵ ${plan.price}`}</span>
+                            <span className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white">${plan.price === 'Custom' ? plan.price : `GH₵ ${plan.price}`}</span>
                             <span className="text-gray-500 text-sm font-medium">${plan.unit}</span>
                         </div>
                         <p className="text-[10px] text-primary-600 font-bold mt-1 uppercase tracking-tighter">Rate: ${plan.rate} GHS / SMS</p>
@@ -211,6 +211,7 @@ export const PricingPage = () => {
             await Promise.all([fetchData(), fetchUser()]);
         } catch (error) {
             showToast(error.response?.data?.detail || 'Failed to purchase plan', 'error');
+            setConfirmPurchase({ open: false, slug: null });
         } finally {
             setIsProcessing(false);
         }
@@ -246,6 +247,7 @@ export const PricingPage = () => {
     const projectedWalletBalance = balance && selectedPlan
         ? Number(balance.balance || 0) + replacementRefund - selectedPlanPrice
         : null;
+    const hasInsufficientBalance = projectedWalletBalance !== null && projectedWalletBalance < 0;
 
     const verifyPayment = async (reference) => {
         setTxnStatus('verifying');
@@ -623,11 +625,14 @@ export const PricingPage = () => {
                         ? `Current plan: ${currentPlan.name} with ${currentSubscriptionCredits.toFixed(2)} GHS subscription credits remaining. Estimated refund: GH₵ ${replacementRefund.toFixed(2)}.`
                         : 'You do not have an active paid subscription to refund.',
                     `New plan cost: GH₵ ${selectedPlanPrice.toFixed(2)}.`,
+                    hasInsufficientBalance
+                        ? `Your available balance is not enough for this plan. You need GH₵ ${Math.abs(projectedWalletBalance).toFixed(2)} more after any applicable refund.`
+                        : null,
                     projectedWalletBalance === null
                         ? 'Your final wallet balance will be calculated securely by the server.'
                         : `Estimated wallet balance after replacement: GH₵ ${projectedWalletBalance.toFixed(2)}.`,
                     `You will receive ${Number(selectedPlan.estimated_sms || 0).toLocaleString()} SMS credits. Existing subscription credits will be replaced, not combined.`
-                ].join(' ') : 'Confirm this plan change.'}
+                ].filter(Boolean).join(' ') : 'Confirm this plan change.'}
                 confirmText="Confirm Plan Change"
                 variant="info"
             />
