@@ -494,6 +494,36 @@ async def buy_plan(
     }
 
 
+@router.post("/cancel-plan")
+async def cancel_plan(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_user),
+):
+    """Cancel the current paid plan and refund its unused subscription value."""
+    try:
+        refund_amount = await billing_service.cancel_subscription(
+            db=db,
+            organization_id=current_user.organization_id,
+            user_id=current_user.id,
+        )
+    except ValueError as exc:
+        detail = str(exc)
+        if detail in {"Organization not found", "Wallet not found", "Pay As You Go plan not found"}:
+            raise HTTPException(status_code=404, detail=detail)
+        raise HTTPException(status_code=400, detail=detail)
+    except Exception:
+        logger.exception("Unable to cancel plan for org %s", current_user.organization_id)
+        raise HTTPException(status_code=500, detail="Unable to cancel subscription plan.")
+
+    return {
+        "message": (
+            "Plan cancelled successfully. "
+            f"GH₵ {Decimal(str(refund_amount)):.2f} for unused credits was refunded to your wallet."
+        ),
+        "refund_amount": float(refund_amount),
+    }
+
+
 @router.get("/admin/plans")
 async def list_admin_plans(
     db: AsyncSession = Depends(get_db),

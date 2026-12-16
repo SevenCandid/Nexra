@@ -28,7 +28,7 @@ const buildPlanFeatures = (plan) => {
     return items.length > 0 ? items : ['Standard Messaging Features'];
 };
 
-const PricingComparison = ({ plansData, userPlan, onBuyPlan, onTopup }) => {
+const PricingComparison = ({ plansData, userPlan, onBuyPlan, onCancelPlan, onTopup }) => {
     const [expandedPlan, setExpandedPlan] = useState(null);
 
     const plans = (plansData || []).map((p) => {
@@ -91,6 +91,11 @@ const PricingComparison = ({ plansData, userPlan, onBuyPlan, onTopup }) => {
                                 </li>
                             `)}
                         </ul>
+                        ${userPlan === plan.slug && !plan.isPayg && html`
+                            <button type="button" onClick=${onCancelPlan} className="mt-5 w-full rounded-lg border border-rose-200 px-3 py-2 text-xs font-black uppercase tracking-tight text-rose-600 transition-colors hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-400 dark:hover:bg-rose-950/30">
+                                Cancel Plan
+                            </button>
+                        `}
                     </div>
 
                     <div className="mt-auto pt-8">
@@ -134,6 +139,7 @@ export const PricingPage = () => {
     const [isProcessing, setIsProcessing] = useState(false);
     const [txnStatus, setTxnStatus] = useState(null); // 'pending', 'success', 'failed'
     const [confirmPurchase, setConfirmPurchase] = useState({ open: false, slug: null });
+    const [confirmCancel, setConfirmCancel] = useState(false);
 
     useEffect(() => {
         fetchData();
@@ -205,6 +211,20 @@ export const PricingPage = () => {
             await Promise.all([fetchData(), fetchUser()]);
         } catch (error) {
             showToast(error.response?.data?.detail || 'Failed to purchase plan', 'error');
+        } finally {
+            setIsProcessing(false);
+        }
+    };
+
+    const confirmPlanCancellation = async () => {
+        setIsProcessing(true);
+        try {
+            const response = await apiClient.post('/billing/cancel-plan');
+            showToast(response.data.message, 'success');
+            setConfirmCancel(false);
+            await Promise.all([fetchData(), fetchUser()]);
+        } catch (error) {
+            showToast(error.response?.data?.detail || 'Failed to cancel plan', 'error');
         } finally {
             setIsProcessing(false);
         }
@@ -385,6 +405,7 @@ export const PricingPage = () => {
                 plansData=${pricing}
                 userPlan=${user?.plan_slug} 
                 onBuyPlan=${handleBuyPlan}
+                onCancelPlan=${() => setConfirmCancel(true)}
                 onTopup=${() => setShowTopupModal(true)}
             />
 
@@ -605,6 +626,19 @@ export const PricingPage = () => {
                 ].join(' ') : 'Confirm this plan change.'}
                 confirmText="Confirm Plan Change"
                 variant="info"
+            />
+
+            <${ConfirmModal}
+                isOpen=${confirmCancel}
+                onClose=${() => setConfirmCancel(false)}
+                onConfirm=${confirmPlanCancellation}
+                loading=${isProcessing}
+                title="Cancel active plan?"
+                message=${currentPlan && !currentPlan.isPayg
+                    ? `Your remaining ${currentSubscriptionCredits.toFixed(2)} GHS subscription value will be refunded to your main wallet, then your account will return to Pay As You Go. ${Math.floor(Number(balance?.subscription_sms || 0)).toLocaleString()} SMS will be unused after cancellation.`
+                    : 'Your account will return to Pay As You Go. Any unused subscription value will be refunded to your main wallet.'}
+                confirmText="Yes, Cancel Plan"
+                variant="danger"
             />
         </div>
     `;

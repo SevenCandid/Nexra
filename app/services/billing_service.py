@@ -381,6 +381,20 @@ class BillingService:
             
             # Update wallet balance (main balance only reflects PAYG)
             wallet.balance = wallet.payg_credits
+
+            # A fully consumed subscription should no longer block PAYG use or reactivation.
+            if wallet.subscription_credits <= 0:
+                org_result = await db.execute(
+                    select(Organization).where(Organization.id == organization_id).with_for_update()
+                )
+                organization = org_result.scalar_one_or_none()
+                if organization and organization.plan_id:
+                    payg_result = await db.execute(
+                        select(SubscriptionPlan.id).where(SubscriptionPlan.slug == "payg")
+                    )
+                    payg_plan_id = payg_result.scalar_one_or_none()
+                    if payg_plan_id:
+                        organization.plan_id = payg_plan_id
             
             # Create ledger entry
             ledger = BillingLedger(
