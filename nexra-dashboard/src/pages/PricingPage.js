@@ -233,14 +233,18 @@ export const PricingPage = () => {
     const selectedPlan = pricing.find((plan) => plan.slug === confirmPurchase.slug);
     const currentPlan = pricing.find((plan) => plan.slug === user?.plan_slug);
     const currentSubscriptionCredits = Number(balance?.subscription_credits || 0);
-    const replacementRatio = currentPlan?.monthlyCredits > 0
-        ? Math.min(currentSubscriptionCredits / currentPlan.monthlyCredits, 1)
+    const currentPlanCredits = Number(currentPlan?.monthly_credits || 0);
+    const currentPlanPrice = Number(currentPlan?.monthly_price || 0);
+    const selectedPlanPrice = Number(selectedPlan?.monthly_price || 0);
+    const currentPlanIsPayg = currentPlan?.slug === 'payg' || currentPlan?.pricing_model === 'payg';
+    const replacementRatio = currentPlanCredits > 0
+        ? Math.min(currentSubscriptionCredits / currentPlanCredits, 1)
         : 0;
-    const replacementRefund = currentPlan && !currentPlan.isPayg
-        ? currentPlan.monthlyPrice * replacementRatio
+    const replacementRefund = currentPlan && !currentPlanIsPayg
+        ? currentPlanPrice * replacementRatio
         : 0;
     const projectedWalletBalance = balance && selectedPlan
-        ? Number(balance.balance || 0) + replacementRefund - selectedPlan.monthlyPrice
+        ? Number(balance.balance || 0) + replacementRefund - selectedPlanPrice
         : null;
 
     const verifyPayment = async (reference) => {
@@ -615,10 +619,10 @@ export const PricingPage = () => {
                 loading=${isProcessing}
                 title=${selectedPlan ? `Switch to ${selectedPlan.name}?` : 'Change Plan?'}
                 message=${selectedPlan ? [
-                    currentPlan && !currentPlan.isPayg
+                    currentPlan && !currentPlanIsPayg
                         ? `Current plan: ${currentPlan.name} with ${currentSubscriptionCredits.toFixed(2)} GHS subscription credits remaining. Estimated refund: GH₵ ${replacementRefund.toFixed(2)}.`
                         : 'You do not have an active paid subscription to refund.',
-                    `New plan cost: GH₵ ${selectedPlan.monthlyPrice.toFixed(2)}.`,
+                    `New plan cost: GH₵ ${selectedPlanPrice.toFixed(2)}.`,
                     projectedWalletBalance === null
                         ? 'Your final wallet balance will be calculated securely by the server.'
                         : `Estimated wallet balance after replacement: GH₵ ${projectedWalletBalance.toFixed(2)}.`,
@@ -634,7 +638,7 @@ export const PricingPage = () => {
                 onConfirm=${confirmPlanCancellation}
                 loading=${isProcessing}
                 title="Cancel active plan?"
-                message=${currentPlan && !currentPlan.isPayg
+                message=${currentPlan && !currentPlanIsPayg
                     ? `Your remaining ${currentSubscriptionCredits.toFixed(2)} GHS subscription value will be refunded to your main wallet, then your account will return to Pay As You Go. ${Math.floor(Number(balance?.subscription_sms || 0)).toLocaleString()} SMS will be unused after cancellation.`
                     : 'Your account will return to Pay As You Go. Any unused subscription value will be refunded to your main wallet.'}
                 confirmText="Yes, Cancel Plan"
