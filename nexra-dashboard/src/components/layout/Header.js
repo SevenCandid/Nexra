@@ -24,7 +24,7 @@ export const Header = ({ user, balance, onLogout, title, subtitle, onBack, onQui
                 <div className="px-2 pb-2 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
                         <div className="dark:bg-white/10 dark:p-0 dark:px-1 dark:rounded-lg dark:border dark:border-white/10 transition-all">
-                            <img src="assets/coforme-wordmark.png" alt="COFORME" className="h-8 w-auto" />
+                            <img src="assets/coforme-wordmark.png" alt="COFORME" className="h-8 w-auto dark:hidden" /><div className="hidden items-center gap-1.5 dark:flex"><img src="assets/coforme-mark.png" alt="COFORME" className="h-7 w-7 rounded-full object-cover" /><span className="text-sm font-black tracking-tight text-white">COFORME</span></div>
                         </div>
                     </div>
 

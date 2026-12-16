@@ -14,7 +14,7 @@ export const AuthLayout = ({ children, view, setView, isLogin }) => {
                 <div className="absolute bottom-32 left-4 w-20 h-20 bg-blue-400/10 rounded-full blur-2xl auth-orb-drift pointer-events-none" style=${{ animationDelay: '1.2s' }}></div>
                 
                 <div className="relative z-10 flex items-center justify-between shrink-0 auth-reveal auth-delay-1">
-                    <img src="assets/coforme-wordmark.png" alt="COFORME" className="h-12 w-auto" />
+                    <img src="assets/coforme-wordmark.png" alt="COFORME" className="h-12 w-auto dark:hidden" /><div className="hidden items-center gap-2 dark:flex"><img src="assets/coforme-mark.png" alt="COFORME" className="h-9 w-9 rounded-full object-cover" /><span className="text-xl font-black tracking-tight text-white">COFORME</span></div>
                     
                     <button onClick=${() => setView('form')} className="lg:hidden text-sm font-semibold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-4 py-2 rounded-full flex items-center gap-1 active:scale-95 transition-transform">
                         ${isLogin ? 'Sign In' : 'Sign Up'} <${Icon} name="arrow-right" size=${16} />
