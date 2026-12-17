@@ -959,4 +959,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initLiveCounter();
     initMapExpansion();
     bindDashboardLinks();
+    window.setTimeout(() => document.getElementById('public-splash')?.classList.add('is-ready'), 550);
 });
