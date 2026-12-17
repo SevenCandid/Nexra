@@ -149,7 +149,9 @@ body.seasonal-disabled .holiday-hero-scene {
 }
 
 body.seasonal-disabled .holiday-hero {
-    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0f766e 100%);
+    background-image: linear-gradient(90deg, rgba(3, 25, 29, .9) 0%, rgba(3, 25, 29, .68) 42%, rgba(3, 25, 29, .18) 78%, rgba(3, 25, 29, .3) 100%), url('assets/hero_1.png');
+    background-position: center;
+    background-size: cover;
 }
 
 body.seasonal-disabled .holiday-hero::before {
