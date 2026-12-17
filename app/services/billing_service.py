@@ -8,7 +8,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import selectinload
 from app.db.models import (
     Organization, Wallet, BillingLedger, SMSMessage, NetworkPricing,
-    SubscriptionPlan, LedgerType, MessageStatus, User, UserRole, Notification
+    SubscriptionPlan, LedgerType, MessageStatus, User, UserRole, Notification, PlatformSetting
 )
 from app.core.config import settings
 
@@ -16,6 +16,80 @@ logger = logging.getLogger(__name__)
 
 class BillingService:
     """Core billing service for credit-based SMS charging."""
+
+    PROVIDER_CREDIT_KEY = "provider_credit_tracking"
+
+    @staticmethod
+    def _provider_defaults():
+        return {"balance": 0, "total_purchased": 0, "total_consumed": 0, "total_reversed": 0, "threshold": 500, "purchases": []}
+
+    @staticmethod
+    async def get_provider_credit_state(db: AsyncSession) -> dict:
+        result = await db.execute(select(PlatformSetting).where(PlatformSetting.key == BillingService.PROVIDER_CREDIT_KEY))
+        setting = result.scalar_one_or_none()
+        state = BillingService._provider_defaults()
+        if setting and isinstance(setting.value, dict): state.update(setting.value)
+        return state
+
+    @staticmethod
+    async def check_provider_capacity(db: AsyncSession, units: int) -> tuple[bool, int]:
+        state = await BillingService.get_provider_credit_state(db)
+        return int(state.get("balance", 0)) >= int(units), int(state.get("balance", 0))
+
+    @staticmethod
+    async def consume_provider_credits(db: AsyncSession, units: int, reference: str) -> dict:
+        result = await db.execute(select(PlatformSetting).where(PlatformSetting.key == BillingService.PROVIDER_CREDIT_KEY).with_for_update())
+        setting = result.scalar_one_or_none()
+        if setting is None:
+            setting = PlatformSetting(key=BillingService.PROVIDER_CREDIT_KEY, value=BillingService._provider_defaults())
+            db.add(setting); await db.flush()
+        state = BillingService._provider_defaults(); state.update(setting.value or {})
+        state["balance"] = int(state.get("balance", 0)) - int(units)
+        state["total_consumed"] = int(state.get("total_consumed", 0)) + int(units)
+        state["last_consumption"] = {"units": int(units), "reference": reference, "at": datetime.utcnow().isoformat()}
+        threshold = int(state.get("threshold", 500))
+        if state["balance"] <= threshold:
+            last_alert = state.get("last_low_alert_at")
+            should_alert = True
+            if last_alert:
+                try:
+                    should_alert = datetime.utcnow() - datetime.fromisoformat(last_alert) >= timedelta(hours=24)
+                except (TypeError, ValueError):
+                    pass
+            if should_alert:
+                users_result = await db.execute(
+                    select(User).where(
+                        User.role.in_([UserRole.SUPERADMIN, UserRole.STAFF]),
+                        User.is_active == True,
+                    )
+                )
+                for admin in users_result.scalars().all():
+                    if admin.organization_id is not None:
+                        db.add(Notification(
+                            title="Provider credits are low",
+                            message=f"Estimated Arkesel balance is {state['balance']:,} SMS credits, at or below the {threshold:,} credit threshold.",
+                            type="warning",
+                            link="admin.html#/admin-transactions",
+                            user_id=admin.id,
+                            organization_id=admin.organization_id,
+                        ))
+                state["last_low_alert_at"] = datetime.utcnow().isoformat()
+        setting.value = state; setting.updated_at = datetime.utcnow()
+        return state
+
+    @staticmethod
+    async def reverse_provider_credits(db: AsyncSession, units: int, reason: str, admin_id: Optional[int] = None) -> dict:
+        result = await db.execute(select(PlatformSetting).where(PlatformSetting.key == BillingService.PROVIDER_CREDIT_KEY).with_for_update())
+        setting = result.scalar_one_or_none()
+        if setting is None:
+            setting = PlatformSetting(key=BillingService.PROVIDER_CREDIT_KEY, value=BillingService._provider_defaults())
+            db.add(setting); await db.flush()
+        state = BillingService._provider_defaults(); state.update(setting.value or {})
+        state["balance"] = int(state.get("balance", 0)) + int(units)
+        state["total_reversed"] = int(state.get("total_reversed", 0)) + int(units)
+        state["last_reversal"] = {"units": int(units), "reason": reason, "at": datetime.utcnow().isoformat(), "admin_id": admin_id}
+        setting.value = state; setting.updated_at = datetime.utcnow()
+        return state
 
     PRICING_CATALOG: List[Dict] = [
         {

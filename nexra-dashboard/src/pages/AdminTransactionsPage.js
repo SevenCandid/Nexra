@@ -185,6 +185,39 @@ const ExpenseModal = ({ isOpen, onClose, onSuccess, showToast }) => {
     `;
 };
 
+const ProviderCreditModal = ({ isOpen, onClose, onSuccess, showToast, reconcile = false }) => {
+    const [form, setForm] = useState({ credits: '', amount: '', purchase_date: new Date().toISOString().slice(0, 10), notes: '', threshold: '500', balance: '', reason: '' });
+    const [saving, setSaving] = useState(false);
+    const submit = async (event) => {
+        event.preventDefault();
+        setSaving(true);
+        try {
+            const payload = reconcile
+                ? { balance: Number(form.balance), reason: form.reason }
+                : { credits: Number(form.credits), amount: form.amount ? Number(form.amount) : null, purchase_date: `${form.purchase_date}T00:00:00`, notes: form.notes, threshold: Number(form.threshold) };
+            await apiClient.post(`/admin/provider-credits/${reconcile ? 'reconcile' : 'purchase'}`, payload);
+            showToast(reconcile ? 'Provider estimate reconciled' : 'Provider credits added', 'success');
+            onSuccess(); onClose();
+        } catch (err) { showToast(err?.response?.data?.detail || 'Could not save provider credits', 'error'); }
+        finally { setSaving(false); }
+    };
+    return html`
+        <${Modal} isOpen=${isOpen} onClose=${onClose} title=${reconcile ? 'Reconcile Provider Credits' : 'Add Arkesel Credits'}>
+            <form onSubmit=${submit} className="space-y-4">
+                ${reconcile ? html`
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Current provider balance<input required type="number" min="0" value=${form.balance} onChange=${e => setForm({ ...form, balance: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white" /></label>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Reason<textarea required value=${form.reason} onChange=${e => setForm({ ...form, reason: e.target.value })} rows="3" className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white"></textarea></label>
+                ` : html`
+                    <div className="grid grid-cols-2 gap-3"><label className="text-sm font-semibold text-gray-700 dark:text-gray-300">SMS credits<input required type="number" min="1" value=${form.credits} onChange=${e => setForm({ ...form, credits: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white" /></label><label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Amount (GHS)<input type="number" min="0" step="0.01" value=${form.amount} onChange=${e => setForm({ ...form, amount: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white" /></label></div>
+                    <div className="grid grid-cols-2 gap-3"><label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Purchase date<input required type="date" value=${form.purchase_date} onChange=${e => setForm({ ...form, purchase_date: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white" /></label><label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Low-credit alert at<input required type="number" min="0" value=${form.threshold} onChange=${e => setForm({ ...form, threshold: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white" /></label></div>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Notes<textarea value=${form.notes} onChange=${e => setForm({ ...form, notes: e.target.value })} rows="2" className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-midnight-700 dark:bg-midnight-900 dark:text-white"></textarea></label>
+                `}
+                <div className="flex justify-end gap-3 border-t border-gray-100 pt-4 dark:border-midnight-800"><button type="button" onClick=${onClose} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-500">Cancel</button><button disabled=${saving} className="rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white">${saving ? 'Saving...' : 'Save'}</button></div>
+            </form>
+        </${Modal}>
+    `;
+};
+
 const AccountingClassModal = ({ isOpen, onClose, showToast }) => {
     const [organizations, setOrganizations] = useState([]);
     const [organizationId, setOrganizationId] = useState('');
@@ -228,6 +261,12 @@ export const AdminTransactionsPage = ({ showToast }) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
     const [isClassModalOpen, setIsClassModalOpen] = useState(false);
+    const [providerCredits, setProviderCredits] = useState(null);
+    const [providerModal, setProviderModal] = useState(null);
+
+    const fetchProviderCredits = useCallback(async () => {
+        try { const res = await apiClient.get('/admin/provider-credits'); setProviderCredits(res.data); } catch (err) { setProviderCredits(null); }
+    }, []);
 
     const fetchTransactions = useCallback(async () => {
         setLoading(true);
@@ -265,7 +304,7 @@ export const AdminTransactionsPage = ({ showToast }) => {
         } catch (err) { showToast && showToast(err?.response?.data?.detail || 'Failed to export ledger', 'error'); }
     };
 
-    useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
+    useEffect(() => { fetchTransactions(); fetchProviderCredits(); }, [fetchTransactions, fetchProviderCredits]);
 
     const transactions = data?.transactions || [];
 
@@ -371,6 +410,14 @@ export const AdminTransactionsPage = ({ showToast }) => {
                     ⚠️ Paystack: ${data.paystack_error}
                 </div>
             ` : null}
+
+            <div className="bg-white dark:bg-midnight-900 rounded-2xl border border-gray-100 dark:border-midnight-800 p-5 shadow-sm">
+                <div className="flex items-start justify-between gap-4 flex-wrap">
+                    <div><p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-midnight-500">Arkesel provider estimate</p><p className="mt-1 text-3xl font-black ${providerCredits && providerCredits.balance <= providerCredits.threshold ? 'text-rose-600' : 'text-primary-600 dark:text-primary-400'}">${providerCredits ? Number(providerCredits.balance || 0).toLocaleString() : '—'} <span className="text-sm font-semibold text-gray-400">SMS credits</span></p><p className="mt-1 text-xs text-gray-500 dark:text-midnight-400">Consumed on provider acceptance, not merely when a campaign starts.</p></div>
+                    <div className="flex gap-2"><button onClick=${() => setProviderModal('purchase')} className="rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white">+ Add credits</button><button onClick=${() => setProviderModal('reconcile')} className="rounded-xl border border-gray-200 dark:border-midnight-700 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-300">Reconcile</button></div>
+                </div>
+                ${providerCredits ? html`<div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm"><div><span className="text-gray-400">Purchased</span><strong className="block text-gray-800 dark:text-white">${Number(providerCredits.total_purchased || 0).toLocaleString()}</strong></div><div><span className="text-gray-400">Consumed</span><strong className="block text-gray-800 dark:text-white">${Number(providerCredits.total_consumed || 0).toLocaleString()}</strong></div><div><span className="text-gray-400">Reversed</span><strong className="block text-gray-800 dark:text-white">${Number(providerCredits.total_reversed || 0).toLocaleString()}</strong></div><div><span className="text-gray-400">Alert threshold</span><strong className="block text-gray-800 dark:text-white">${Number(providerCredits.threshold || 0).toLocaleString()}</strong></div></div>` : null}
+            </div>
 
             <div className="bg-white dark:bg-midnight-900 rounded-2xl border border-gray-100 dark:border-midnight-800 p-4 flex flex-wrap gap-3 items-center">
                 <div className="flex-1 min-w-52 relative">
@@ -481,6 +528,8 @@ export const AdminTransactionsPage = ({ showToast }) => {
             <${AdjustBalanceModal} isOpen=${isModalOpen} onClose=${() => setIsModalOpen(false)} onSuccess=${fetchTransactions} showToast=${showToast} />
             <${ExpenseModal} isOpen=${isExpenseModalOpen} onClose=${() => setIsExpenseModalOpen(false)} onSuccess=${fetchTransactions} showToast=${showToast} />
             <${AccountingClassModal} isOpen=${isClassModalOpen} onClose=${() => setIsClassModalOpen(false)} showToast=${showToast} />
+            <${ProviderCreditModal} isOpen=${providerModal === 'purchase'} onClose=${() => setProviderModal(null)} onSuccess=${fetchProviderCredits} showToast=${showToast} />
+            <${ProviderCreditModal} isOpen=${providerModal === 'reconcile'} reconcile=${true} onClose=${() => setProviderModal(null)} onSuccess=${fetchProviderCredits} showToast=${showToast} />
         </div>
     `;
 };

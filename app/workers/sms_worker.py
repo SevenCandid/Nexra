@@ -98,6 +98,14 @@ async def _async_process_sms(sms_id: int):
                 await db.commit()
                 return
 
+            provider_ok, provider_balance = await billing_service.check_provider_capacity(db, int(options["parts"]))
+            if not provider_ok:
+                msg.status = MessageStatus.FAILED
+                msg.error_message = f"Provider credit estimate too low. Required: {options['parts']}, Available: {provider_balance}"
+                await billing_service.refund_failed_sms(db, msg.id)
+                await db.commit()
+                return
+
         except Exception as e:
             logger.error(f"Pre-send error for msg_id={msg.id}: {str(e)}")
             msg.status = MessageStatus.FAILED
@@ -119,6 +127,7 @@ async def _async_process_sms(sms_id: int):
                 msg.status = MessageStatus.SUBMITTED
                 msg.provider_msg_id = result.get("provider_msg_id")
                 msg.sent_at = datetime.utcnow()
+                await billing_service.consume_provider_credits(db, int(options["parts"]), f"sms:{msg.id}")
                 logger.info(f"Message {msg.id} sent to provider successfully")
             else:
                 msg.status = MessageStatus.FAILED

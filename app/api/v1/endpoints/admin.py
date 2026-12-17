@@ -14,12 +14,70 @@ from app.db.models import (
 from datetime import datetime, timedelta
 from typing import List, Optional
 from pydantic import BaseModel
+from app.services.billing_service import billing_service
 
 router = APIRouter()
+
+@router.get("/provider-credits")
+async def get_provider_credits(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin),
+):
+    return await billing_service.get_provider_credit_state(db)
+
+@router.post("/provider-credits/purchase")
+async def add_provider_credits(
+    payload: ProviderCreditPurchase,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin),
+):
+    if payload.credits <= 0:
+        raise HTTPException(status_code=400, detail="Credits must be greater than zero")
+    state = await billing_service.get_provider_credit_state(db)
+    state["balance"] = int(state.get("balance", 0)) + payload.credits
+    state["total_purchased"] = int(state.get("total_purchased", 0)) + payload.credits
+    if payload.threshold is not None: state["threshold"] = max(0, payload.threshold)
+    purchases = list(state.get("purchases", []))
+    purchases.append({"credits": payload.credits, "amount": payload.amount, "date": (payload.purchase_date or datetime.utcnow()).isoformat(), "notes": payload.notes or ""})
+    state["purchases"] = purchases[-100:]
+    result = await db.execute(select(PlatformSetting).where(PlatformSetting.key == billing_service.PROVIDER_CREDIT_KEY))
+    setting = result.scalar_one_or_none()
+    if setting is None: setting = PlatformSetting(key=billing_service.PROVIDER_CREDIT_KEY); db.add(setting)
+    setting.value = state; setting.updated_by = current_user.id; setting.updated_at = datetime.utcnow()
+    await db.commit()
+    return state
+
+@router.post("/provider-credits/reconcile")
+async def reconcile_provider_credits(
+    payload: ProviderCreditReconciliation,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin),
+):
+    if payload.balance < 0: raise HTTPException(status_code=400, detail="Balance cannot be negative")
+    state = await billing_service.get_provider_credit_state(db)
+    state["balance"] = payload.balance
+    state["last_reconciliation"] = {"balance": payload.balance, "reason": payload.reason, "at": datetime.utcnow().isoformat(), "admin_id": current_user.id}
+    result = await db.execute(select(PlatformSetting).where(PlatformSetting.key == billing_service.PROVIDER_CREDIT_KEY))
+    setting = result.scalar_one_or_none()
+    if setting is None: setting = PlatformSetting(key=billing_service.PROVIDER_CREDIT_KEY); db.add(setting)
+    setting.value = state; setting.updated_by = current_user.id; setting.updated_at = datetime.utcnow()
+    await db.commit()
+    return state
 
 
 class SeasonalSettingUpdate(BaseModel):
     enabled: bool
+
+class ProviderCreditPurchase(BaseModel):
+    credits: int
+    amount: Optional[float] = None
+    purchase_date: Optional[datetime] = None
+    notes: Optional[str] = None
+    threshold: Optional[int] = None
+
+class ProviderCreditReconciliation(BaseModel):
+    balance: int
+    reason: str
 
 PRIORITY_ORDER = {
     "critical": 4,
