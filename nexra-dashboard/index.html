@@ -255,7 +255,8 @@
         }
 
         html.dark #splash-screen .splash-logo {
-            filter: brightness(0) invert(1);
+            filter: invert(1) hue-rotate(180deg);
+            mix-blend-mode: screen;
         }
 
         html.dark #splash-screen .splash-spinner {

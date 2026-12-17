@@ -329,6 +329,7 @@
         }
         /* Splash screen logo sizing */
         .splash-logo { height: 48px; width: auto; }
+        html.dark #splash-screen .splash-logo { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
         </style>
 </head>
 
@@ -336,7 +337,7 @@
     <!-- Instant Splash Screen -->
     <div id="splash-screen" class="bg-gray-50 dark:bg-gray-900">
         <div class="text-center flex flex-col items-center justify-center fade-in">
-            <img src="assets/NEXRA_IconAbove.png" alt="NEXRA Logo" 
+            <img src="assets/coforme-wordmark.png" alt="COFORME Logo"
                  class="splash-logo h-12 sm:h-14 mb-5 object-contain drop-shadow-md dark:contrast-125" />
             <div class="w-8 h-8 border-[3px] border-primary-100 dark:border-primary-900/30 border-t-primary-600 dark:border-t-primary-500 rounded-full animate-spin shadow-sm"></div>
         </div>
