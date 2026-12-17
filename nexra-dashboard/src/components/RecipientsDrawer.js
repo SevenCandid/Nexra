@@ -336,10 +336,10 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
                     <div className="flex flex-wrap items-center justify-end gap-2">
                         <span className="mr-auto text-[10px] font-bold uppercase tracking-wide text-gray-400">Download this group</span>
                         <${Button} size="sm" variant="secondary" onClick=${() => downloadExport('pdf')} disabled=${!!exporting} className="rounded-xl text-[11px] font-bold">
-                            ${exporting === 'pdf' ? 'Preparing…' : html`<><${Icon} name="file-text" size=${13} /> PDF</>`}
+                            ${exporting === 'pdf' ? 'Preparing...' : html`<${Icon} name="file-text" size=${13} /> PDF`}
                         </${Button}>
                         <${Button} size="sm" variant="secondary" onClick=${() => downloadExport('xlsx')} disabled=${!!exporting} className="rounded-xl text-[11px] font-bold">
-                            ${exporting === 'xlsx' ? 'Preparing…' : html`<><${Icon} name="download" size=${13} /> Excel</>`}
+                            ${exporting === 'xlsx' ? 'Preparing...' : html`<${Icon} name="download" size=${13} /> Excel`}
                         </${Button}>
                     </div>
                 </div>
