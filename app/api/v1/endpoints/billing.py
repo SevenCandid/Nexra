@@ -989,7 +989,7 @@ async def export_admin_transactions(
             tx.get("amount"), tx.get("status"), tx.get("reference"),
             tx.get("organization_name") or "", tx.get("description") or "", tx.get("gateway_channel") or "",
         ])
-    filename = f"nexra-financial-ledger-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.csv"
+    filename = f"coforme-financial-ledger-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.csv"
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",

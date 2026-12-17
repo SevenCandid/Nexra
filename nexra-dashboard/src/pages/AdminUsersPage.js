@@ -45,7 +45,7 @@ export const AdminUsersPage = () => {
             const downloadUrl = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = downloadUrl;
-            a.download = `nexra_users_${new Date().toISOString().split('T')[0]}.csv`;
+            a.download = `coforme_users_${new Date().toISOString().split('T')[0]}.csv`;
             document.body.appendChild(a);
             a.click();
             a.remove();

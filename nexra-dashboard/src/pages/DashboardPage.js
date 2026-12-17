@@ -76,7 +76,7 @@ export const DashboardPage = () => {
 
         // Real-time Update Listener
         const handlePulse = (e) => {
-            console.log('NEXRA Pulse Received:', e.detail);
+            console.log('COFORME Pulse Received:', e.detail);
             fetchData(); // Re-fetch to update charts and lists
         };
 

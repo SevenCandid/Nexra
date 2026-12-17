@@ -169,7 +169,7 @@ async def export_users(
         if include_organization: row.append(u.organization.name if u.organization else "N/A")
         writer.writerow(row)
         
-    filename = f"nexra_users_{datetime.utcnow().strftime('%Y%m%d')}.csv"
+    filename = f"coforme_users_{datetime.utcnow().strftime('%Y%m%d')}.csv"
     return StreamingResponse(
         io.BytesIO(output.getvalue().encode("utf-8")),
         media_type="text/csv",

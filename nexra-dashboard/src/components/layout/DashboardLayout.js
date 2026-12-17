@@ -64,7 +64,7 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             const wsBase = apiBase.replace(/^https/, 'wss').replace(/^http/, 'ws');
             const socket = new WebSocket(`${wsBase}/ws/${token}`);
 
-            socket.onopen = () => console.log('NEXRA Pulse Connected');
+            socket.onopen = () => console.log('COFORME Pulse Connected');
             socket.onmessage = (event) => {
                 try {
                     const msg = JSON.parse(event.data);
@@ -78,8 +78,8 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
                 }
             };
 
-            socket.onclose = (e) => console.log('NEXRA Pulse Disconnected', e.code, e.reason);
-            socket.onerror = (e) => console.error('NEXRA Pulse Error:', e);
+            socket.onclose = (e) => console.log('COFORME Pulse Disconnected', e.code, e.reason);
+            socket.onerror = (e) => console.error('COFORME Pulse Error:', e);
             return () => {
                 clearInterval(interval);
                 socket.close();

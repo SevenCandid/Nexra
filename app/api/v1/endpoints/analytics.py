@@ -271,7 +271,7 @@ async def export_messages_csv(
 
     output.seek(0)
     
-    filename = f"nexra_messages_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"
+    filename = f"coforme_messages_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"
     return StreamingResponse(
         io.BytesIO(output.getvalue().encode("utf-8")),
         media_type="text/csv",

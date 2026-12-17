@@ -260,7 +260,7 @@ export const AdminTransactionsPage = ({ showToast }) => {
             else params.set('days', timeFilter === 'daily' ? '1' : timeFilter === 'weekly' ? '7' : '30');
             const res = await apiClient.get(`/billing/admin/transactions/export?${params.toString()}`, { responseType: 'blob' });
             const url = URL.createObjectURL(res.data);
-            const link = document.createElement('a'); link.href = url; link.download = 'nexra-financial-ledger.csv'; link.click(); URL.revokeObjectURL(url);
+            const link = document.createElement('a'); link.href = url; link.download = 'coforme-financial-ledger.csv'; link.click(); URL.revokeObjectURL(url);
             showToast && showToast('Financial ledger exported', 'success');
         } catch (err) { showToast && showToast(err?.response?.data?.detail || 'Failed to export ledger', 'error'); }
     };
