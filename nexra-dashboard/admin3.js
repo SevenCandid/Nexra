@@ -485,7 +485,7 @@ const AuthLayout = ({ children, isLogin, loginType }) => {
         <div className="h-[100dvh] w-full bg-white dark:bg-midnight-950 overflow-hidden flex items-center justify-center p-4">
             <div className="w-full max-w-md space-y-8 animate-pop-in">
                 <div className="text-center">
-                    <img src="assets/NEXRA_IconAbove.png" className="h-20 mx-auto mb-4 object-contain" />
+                    <img src="assets/coforme%20icon.png" className="h-20 mx-auto mb-4 object-contain" />
                     <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
                         NEXRA <span className="text-primary-600">Admin</span>
                     </h1>
@@ -552,7 +552,7 @@ const MobileHeader = ({ title }) => {
     return html`
         <header className="lg:hidden sticky top-0 z-50 bg-white/80 dark:bg-midnight-950/80 backdrop-blur-md border-b border-gray-100 dark:border-midnight-800 px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-                <img src="assets/NEXRA_IconAbove.png" alt="NEXRA" className="h-8 w-auto" />
+                <img src="assets/coforme%20icon.png" alt="COFORME" className="h-8 w-auto" />
                 <h1 className="text-lg font-bold text-gray-900 dark:text-white truncate max-w-[150px] sm:max-w-none">${title}</h1>
             </div>
             <div className="flex items-center gap-4">
@@ -766,7 +766,7 @@ const AdminSidebar = ({ currentPage, onNavigate }) => {
     return html`
         <aside className="hidden lg:flex lg:flex-col lg:w-72 bg-white dark:bg-midnight-950 border-r border-gray-200 dark:border-midnight-800 h-screen sticky top-0 transition-colors overflow-hidden">
             <div className="p-6 border-b border-gray-200 dark:border-midnight-800 flex justify-center flex-shrink-0">
-                <img src="assets/NEXRA_IconBeside.png" alt="NEXRA Admin" className="h-14 lg:h-16 object-contain" />
+                <img src="assets/coforme%20full_dark.png" alt="COFORME Admin" className="h-14 lg:h-16 object-contain" />
             </div>
 
             <nav className="flex-1 p-4 space-y-4 overflow-y-auto no-scrollbar">

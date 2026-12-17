@@ -11,7 +11,7 @@ export const AuthLayout = ({ children, isLogin, loginType }) => {
         <div className="h-[100dvh] w-full bg-white dark:bg-midnight-950 overflow-hidden flex items-center justify-center p-4">
             <div className="w-full max-w-md space-y-8 animate-pop-in">
                 <div className="text-center">
-                    <img src="assets/coforme-wordmark.png" className="h-16 w-auto mx-auto mb-4 dark:hidden" alt="COFORME" /><div className="hidden items-center justify-center gap-2 mb-4 dark:flex"><img src="assets/coforme-mark.png" className="h-12 w-12 rounded-full object-cover" alt="COFORME" /><span className="text-2xl font-black tracking-tight text-white">COFORME</span></div>
+                <img src="assets/coforme%20full_dark.png" className="h-16 w-auto mx-auto mb-4" alt="COFORME" />
                     <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
                         COFORME <span className="text-primary-600">Admin</span>
                     </h1>

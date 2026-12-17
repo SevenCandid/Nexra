@@ -29,7 +29,7 @@ export const MobileHeader = ({ title }) => {
     return html`
         <header className="lg:hidden sticky top-0 z-50 bg-white/80 dark:bg-midnight-950/80 backdrop-blur-md border-b border-gray-100 dark:border-midnight-800 px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-                <img src="assets/coforme-wordmark.png" alt="COFORME" className="h-8 w-auto dark:hidden" /><div className="hidden items-center gap-1.5 dark:flex"><img src="assets/coforme-mark.png" alt="COFORME" className="h-7 w-7 rounded-full object-cover" /><span className="text-sm font-black tracking-tight text-white">COFORME</span></div>
+                <img src="assets/coforme%20full_dark.png" alt="COFORME" className="h-8 w-auto" />
                 <h1 className="text-lg font-bold text-gray-900 dark:text-white truncate max-w-[150px] sm:max-w-none">${title}</h1>
             </div>
             <div className="flex items-center gap-4">

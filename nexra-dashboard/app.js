@@ -489,7 +489,7 @@ const AuthLayout = ({ children, view, setView, isLogin }) => {
                 <div className="absolute inset-0 z-0 opacity-[0.03] dark:opacity-[0.05]" style=${{ backgroundImage: 'radial-gradient(#2563eb 1px, transparent 1px)', backgroundSize: '16px 16px' }}></div>
                 
                 <div className="relative z-10 flex items-center justify-between">
-                    <img src="assets/NEXRA_IconBeside.png" alt="NEXRA" className="h-16 object-contain dark:contrast-125 hover:opacity-80 transition-opacity" />
+                    <img src="assets/coforme%20full_dark.png" alt="COFORME" className="h-16 object-contain dark:contrast-125 hover:opacity-80 transition-opacity" />
                     
                     <button onClick=${() => setView('form')} className="lg:hidden text-sm font-semibold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-4 py-2 rounded-full flex items-center gap-1 active:scale-95 transition-transform">
                         ${isLogin ? 'Sign In' : 'Sign Up'} <${Icon} name="arrow-right" size=${16} />
@@ -516,7 +516,7 @@ const AuthLayout = ({ children, view, setView, isLogin }) => {
                     <div className="relative h-56 sm:h-64 mt-8 sm:mt-12 mb-4 w-full max-w-md mx-auto pointer-events-none">
                         <div className="absolute inset-0 bg-gradient-to-tr from-primary-500/20 to-transparent rounded-full blur-[80px]"></div>
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-white dark:bg-midnight-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-midnight-800 p-4 transition-transform duration-700 hover:scale-105 flex items-center justify-center z-20">
-                            <img src="assets/NEXRA_IconAbove.png" className="w-24 h-24 object-contain drop-shadow-xl" />
+                            <img src="assets/coforme%20icon.png" className="w-24 h-24 object-contain drop-shadow-xl" />
                         </div>
                         
                         <div className="absolute top-[10%] left-[10%] w-12 h-12 bg-white dark:bg-midnight-800 rounded-full shadow-lg border border-gray-100 dark:border-midnight-700 flex items-center justify-center animate-float z-10" style=${{ animationDelay: '0s' }}>
@@ -571,7 +571,7 @@ const AuthLayout = ({ children, view, setView, isLogin }) => {
 
                 <div className="w-full max-w-[360px] mx-auto space-y-6 lg:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                     <div className="text-center">
-                        <img src="assets/NEXRA_IconAbove.png" className="h-[72px] sm:h-20 mx-auto -mt-6 mb-4 lg:hidden object-contain" />
+                        <img src="assets/coforme%20icon.png" className="h-[72px] sm:h-20 mx-auto -mt-6 mb-4 lg:hidden object-contain" />
                         ${children[0] /* Header Text */}
                     </div>
                     
@@ -930,7 +930,7 @@ const Sidebar = ({ currentPage, onNavigate }) => {
         <aside className="hidden lg:flex lg:flex-col lg:w-72 bg-white dark:bg-midnight-950 border-r border-gray-200 dark:border-midnight-800 h-screen sticky top-0 transition-colors">
             <div className="p-6 border-b border-gray-200 dark:border-midnight-800 flex justify-center">
                 <div className="dark:bg-white/5 dark:p-1 dark:rounded-xl dark:border dark:border-white/5 transition-all">
-                    <img src="assets/NEXRA_IconBeside.png" alt="NEXRA Logo" className="h-14 lg:h-16 object-contain dark:contrast-125" />
+                    <img src="assets/coforme%20full_dark.png" alt="COFORME Logo" className="h-14 lg:h-16 object-contain dark:contrast-125" />
                 </div>
             </div>
 
@@ -996,7 +996,7 @@ const Header = ({ user, balance, onLogout, title, subtitle, onQuickSend, notific
             <div className="px-4 py-2 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
                     <div className="dark:bg-white/10 dark:p-0 dark:px-1 dark:rounded-lg dark:border dark:border-white/10 transition-all">
-                        <img src="assets/NEXRA_IconBeside.png" alt="NEXRA Logo" className="h-8 object-contain dark:contrast-125" />
+                        <img src="assets/coforme%20full_dark.png" alt="COFORME Logo" className="h-8 object-contain dark:contrast-125" />
                     </div>
                 </div>
 

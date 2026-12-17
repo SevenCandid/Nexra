@@ -29,7 +29,7 @@ export const AdminSidebar = ({ currentPage, onNavigate }) => {
     return html`
         <aside className="hidden lg:flex lg:flex-col lg:w-72 bg-white dark:bg-midnight-950 border-r border-gray-200 dark:border-midnight-800 h-screen sticky top-0 transition-colors overflow-hidden">
             <div className="p-6 border-b border-gray-200 dark:border-midnight-800 flex justify-center flex-shrink-0">
-                <img src="assets/coforme-wordmark.png" alt="COFORME Admin" className="h-12 w-auto dark:hidden" /><div className="hidden items-center gap-2 dark:flex"><img src="assets/coforme-mark.png" alt="COFORME Admin" className="h-9 w-9 rounded-full object-cover" /><span className="text-xl font-black tracking-tight text-white">COFORME</span></div>
+                <img src="assets/coforme%20full_dark.png" alt="COFORME Admin" className="h-12 w-auto" />
             </div>
 
             <nav className="flex-1 p-4 space-y-4 overflow-y-auto no-scrollbar">

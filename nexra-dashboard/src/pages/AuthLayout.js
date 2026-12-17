@@ -14,7 +14,7 @@ export const AuthLayout = ({ children, view, setView, isLogin }) => {
                 <div className="absolute bottom-32 left-4 w-20 h-20 bg-blue-400/10 rounded-full blur-2xl auth-orb-drift pointer-events-none" style=${{ animationDelay: '1.2s' }}></div>
                 
                 <div className="relative z-10 flex items-center justify-between shrink-0 auth-reveal auth-delay-1">
-                    <img src="assets/coforme-wordmark.png" alt="COFORME" className="h-12 w-auto dark:hidden" /><div className="hidden items-center gap-2 dark:flex"><img src="assets/coforme-mark.png" alt="COFORME" className="h-9 w-9 rounded-full object-cover" /><span className="text-xl font-black tracking-tight text-white">COFORME</span></div>
+                    <img src="assets/coforme%20full_dark.png" alt="COFORME" className="h-12 w-auto" />
                     
                     <button onClick=${() => setView('form')} className="lg:hidden text-sm font-semibold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-4 py-2 rounded-full flex items-center gap-1 active:scale-95 transition-transform">
                         ${isLogin ? 'Sign In' : 'Sign Up'} <${Icon} name="arrow-right" size=${16} />
@@ -42,7 +42,7 @@ export const AuthLayout = ({ children, view, setView, isLogin }) => {
                         <div className="absolute inset-0 bg-gradient-to-tr from-primary-500/20 to-transparent rounded-full blur-[80px] auth-orb-drift"></div>
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
                             <div className="auth-logo-pulse w-28 h-28 sm:w-32 sm:h-32 bg-white dark:bg-midnight-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-midnight-800 p-3 sm:p-4 flex items-center justify-center">
-                                <img src="assets/coforme-mark.png" alt="" className="w-full h-full object-contain drop-shadow-xl" />
+                                <img src="assets/coforme%20icon.png" alt="" className="w-full h-full object-contain drop-shadow-xl" />
                             </div>
                         </div>
                         
@@ -97,7 +97,7 @@ export const AuthLayout = ({ children, view, setView, isLogin }) => {
 
                 <div className="w-full max-w-[360px] mx-auto space-y-6 lg:space-y-8">
                     <div className="text-center auth-reveal auth-delay-2">
-                        <img src="assets/coforme-mark.png" className="h-[72px] sm:h-20 mx-auto -mt-6 mb-4 lg:hidden object-contain" alt="COFORME" />
+                        <img src="assets/coforme%20icon.png" className="h-[72px] sm:h-20 mx-auto -mt-6 mb-4 lg:hidden object-contain" alt="COFORME" />
                         ${children[0] /* Header Text */}
                     </div>
                     
