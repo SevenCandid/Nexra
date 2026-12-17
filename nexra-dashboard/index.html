@@ -31,6 +31,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="apple-touch-icon" href="assets/coforme-mark.png">
 
+    <script>
+        // Apply the saved theme before the splash screen is painted to prevent a theme flash.
+        (function () {
+            try {
+                if (localStorage.getItem('admin_theme') === 'dark') document.documentElement.classList.add('dark');
+            } catch (_) {}
+        }());
+    </script>
+
     <!-- Fonts (System Fallback) -->
     <style>
         @font-face {
@@ -351,8 +360,8 @@
     <!-- Instant Splash Screen -->
     <div id="splash-screen" class="bg-gray-50 dark:bg-gray-900">
         <div class="text-center flex flex-col items-center justify-center fade-in">
-            <img src="assets/coforme-mark.png" alt="COFORME Logo"
-                 class="splash-logo h-12 sm:h-14 mb-5 object-contain drop-shadow-md dark:contrast-125" />
+            <img src="assets/coforme-wordmark.png" alt="COFORME Logo"
+                 class="splash-logo h-12 sm:h-14 mb-5 object-contain drop-shadow-md dark:brightness-0 dark:invert" />
             <div class="w-8 h-8 border-[3px] border-primary-100 dark:border-primary-900/30 border-t-primary-600 dark:border-t-primary-500 rounded-full animate-spin shadow-sm"></div>
         </div>
     </div>

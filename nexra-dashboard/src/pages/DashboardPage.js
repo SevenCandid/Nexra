@@ -13,6 +13,7 @@ export const DashboardPage = () => {
     const { user } = useAuth();
     const [analytics, setAnalytics] = useState(null);
     const [campaigns, setCampaigns] = useState([]);
+    const [dismissedFailureCount, setDismissedFailureCount] = useState(0);
     const [loading, setLoading] = useState(true);
     const [dateRange, setDateRange] = useState('7d'); // 24h, 7d, 30d, all, custom
     const [customStartDate, setCustomStartDate] = useState(() => {
@@ -222,7 +223,7 @@ export const DashboardPage = () => {
                 </div>
             </div>
 
-            ${failedMessages > 0 && html`
+            ${failedMessages > dismissedFailureCount && html`
                 <div className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 shadow-sm dark:border-rose-900/50 dark:bg-rose-950/30 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3">
                         <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
@@ -233,7 +234,12 @@ export const DashboardPage = () => {
                             <p className="mt-0.5 text-xs text-rose-700 dark:text-rose-300">Some messages were not delivered. Open Messages to review the affected recipients.</p>
                         </div>
                     </div>
-                    <a href="#/messages" className="shrink-0 rounded-xl bg-rose-600 px-3 py-2 text-center text-xs font-bold text-white transition hover:bg-rose-700">Review failures</a>
+                    <div className="flex shrink-0 items-center gap-2">
+                        <a href="#/messages" className="rounded-xl bg-rose-600 px-3 py-2 text-center text-xs font-bold text-white transition hover:bg-rose-700">Review failures</a>
+                        <button type="button" onClick=${() => setDismissedFailureCount(failedMessages)} aria-label="Dismiss failed message alert" className="rounded-xl p-2 text-rose-500 transition hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-900/50">
+                            <${Icon} name="x" size=${16} />
+                        </button>
+                    </div>
                 </div>
             `}
 

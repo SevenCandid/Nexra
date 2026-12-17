@@ -12,10 +12,13 @@ export const Header = ({ user, balance, onLogout, title, subtitle, onBack, onQui
         if (root.classList.contains('dark')) {
             root.classList.remove('dark');
             setIsDark(false);
+            localStorage.setItem('admin_theme', 'light');
         } else {
             root.classList.add('dark');
             setIsDark(true);
+            localStorage.setItem('admin_theme', 'dark');
         }
+        window.dispatchEvent(new Event('themechange'));
     };
 
     return html`
