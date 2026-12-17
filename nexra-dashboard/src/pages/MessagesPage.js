@@ -308,15 +308,6 @@ export const MessagesPage = () => {
                                                             <${Button} 
                                                                 variant="ghost"
                                                                 size="sm"
-                                                                onClick=${() => window.location.hash = `#/campaigns/create?edit=${campaign.id}`} 
-                                                                className="h-8 w-8 !p-0 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg"
-                                                                title="View Details"
-                                                            >
-                                                                <${Icon} name="eye" size=${16} />
-                                                            </${Button}>
-                                                            <${Button} 
-                                                                variant="ghost"
-                                                                size="sm"
                                                                 onClick=${() => setConfirmDelete({ open: true, id: campaign.id })} 
                                                                 className="h-8 w-8 !p-0 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg"
                                                                 title="Delete History"
