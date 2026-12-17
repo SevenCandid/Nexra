@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <rect width="1080" height="1350" fill="#0d1424"/>
+  <path d="M0 1040 C260 880 430 1250 710 1000 S970 880 1080 940 L1080 1350 L0 1350Z" fill="#162b58"/>
+  <path d="M0 1100 C290 950 470 1310 730 1050 S970 940 1080 1010" fill="none" stroke="#ffc129" stroke-width="4" opacity=".8"/>
+  <image href="../nexra-dashboard/assets/coforme_icon_universal.png" x="86" y="95" width="112" height="112"/>
+  <text x="220" y="170" font-family="Arial,sans-serif" font-size="64" font-weight="800" fill="white">coforme</text>
+  <text x="90" y="485" font-family="Arial,sans-serif" font-size="27" font-weight="700" letter-spacing="7" fill="#8db1ff">OUR NEXT CHAPTER</text>
+  <text x="90" y="625" font-family="Arial,sans-serif" font-size="86" font-weight="800" fill="white">Nexra SMS</text>
+  <text x="90" y="735" font-family="Arial,sans-serif" font-size="88" font-weight="800" fill="#ffc129">is becoming</text>
+  <text x="90" y="845" font-family="Arial,sans-serif" font-size="106" font-weight="800" fill="white">coforme.</text>
+  <line x1="90" y1="930" x2="990" y2="930" stroke="#31415f" stroke-width="2"/>
+  <text x="90" y="1020" font-family="Arial,sans-serif" font-size="31" fill="#d5def0">A new name for the same trusted platform.</text>
+  <text x="90" y="1075" font-family="Arial,sans-serif" font-size="31" fill="#d5def0">Thank you for being part of the journey.</text>
+  <text x="90" y="1210" font-family="Arial,sans-serif" font-size="28" font-weight="700" fill="#ffc129">WELCOME TO COFORME</text>
+</svg>
