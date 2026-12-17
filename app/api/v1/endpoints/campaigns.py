@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta
+from io import BytesIO
 import logging
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete, func
@@ -557,12 +559,139 @@ async def get_campaign_recipients(
             "status": msg.status,
             "error_message": msg.error_message,
             "retry_count": msg.retry_count,
-            "sent_at": msg.created_at.isoformat() if msg.created_at else None,
+            "sent_at": msg.sent_at.isoformat() if msg.sent_at else None,
+            "delivered_at": msg.delivered_at.isoformat() if msg.delivered_at else None,
         }
         for msg in messages
     ]
 
     return {"items": items, "total": total}
+
+
+@router.get("/{campaign_id}/recipients/export")
+async def export_campaign_recipients(
+    campaign_id: int,
+    export_format: str = "xlsx",
+    status_filter: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_user),
+):
+    """Export a campaign's recipients as a styled Excel workbook or PDF report."""
+    campaign_res = await db.execute(select(Campaign).where(
+        Campaign.id == campaign_id,
+        Campaign.organization_id == current_user.organization_id,
+    ))
+    campaign = campaign_res.scalar_one_or_none()
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+
+    status_values = [value.strip().lower() for value in (status_filter or '').split(',') if value.strip()]
+    query = select(SMSMessage).where(
+        SMSMessage.campaign_id == campaign_id,
+        SMSMessage.organization_id == current_user.organization_id,
+    ).order_by(SMSMessage.id.asc())
+    if status_values:
+        query = query.where(SMSMessage.status.in_(status_values))
+    messages = (await db.execute(query)).scalars().all()
+
+    contact_ids = campaign.contact_ids or []
+    name_map = {}
+    if contact_ids:
+        contacts_res = await db.execute(select(Contact).where(
+            Contact.id.in_(contact_ids),
+            Contact.organization_id == current_user.organization_id,
+        ))
+        for contact in contacts_res.scalars().all():
+            name_map[contact.phone_number] = f"{contact.first_name or ''} {contact.last_name or ''}".strip() or ""
+
+    status_labels = {
+        "pending": "Pending", "processing": "Pending", "submitted": "Submitted / Delivering",
+        "delivered": "Delivered", "failed": "Failed", "not_delivered": "Not Delivered",
+    }
+    rows = []
+    for index, message in enumerate(messages, start=1):
+        rows.append([
+            index,
+            name_map.get(message.recipient, ""),
+            message.recipient,
+            status_labels.get(str(message.status), str(message.status).title()),
+            message.sent_at.strftime("%Y-%m-%d %H:%M:%S UTC") if message.sent_at else "",
+            message.delivered_at.strftime("%Y-%m-%d %H:%M:%S UTC") if message.delivered_at else "",
+            message.error_message or "",
+        ])
+
+    normalized_format = export_format.lower().strip()
+    safe_name = "".join(char if char.isalnum() or char in "-_" else "-" for char in campaign.name).strip("-") or "campaign"
+    suffix = status_filter.replace(',', '-') if status_filter else "all"
+
+    if normalized_format in {"xlsx", "excel"}:
+        from openpyxl import Workbook
+        from openpyxl.styles import Alignment, Font, PatternFill
+        from openpyxl.utils import get_column_letter
+
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "Recipients"
+        sheet.merge_cells("A1:G1")
+        sheet["A1"] = f"COFORME Recipient Report - {campaign.name}"
+        sheet["A1"].font = Font(size=16, bold=True, color="FFFFFF")
+        sheet["A1"].fill = PatternFill("solid", fgColor="1D4ED8")
+        sheet["A1"].alignment = Alignment(horizontal="center")
+        sheet.merge_cells("A2:G2")
+        sheet["A2"] = f"Status: {suffix.replace('-', ', ')} | Generated: {datetime.utcnow():%Y-%m-%d %H:%M:%S UTC} | Recipients: {len(rows)}"
+        sheet["A2"].font = Font(italic=True, color="64748B")
+        headers = ["#", "Contact", "Phone Number", "Status", "Sent At", "Delivered At", "Error"]
+        for column, header in enumerate(headers, start=1):
+            cell = sheet.cell(row=4, column=column, value=header)
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="2563EB")
+            cell.alignment = Alignment(horizontal="center")
+        for row_index, row in enumerate(rows, start=5):
+            for column, value in enumerate(row, start=1):
+                sheet.cell(row=row_index, column=column, value=value)
+        widths = [7, 24, 20, 20, 23, 23, 42]
+        for column, width in enumerate(widths, start=1):
+            sheet.column_dimensions[get_column_letter(column)].width = width
+        sheet.freeze_panes = "A5"
+        sheet.auto_filter.ref = f"A4:G{max(4, len(rows) + 4)}"
+        output = BytesIO()
+        workbook.save(output)
+        output.seek(0)
+        return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="{safe_name}-{suffix}.xlsx"'})
+
+    if normalized_format == "pdf":
+        from reportlab.lib import colors
+        from reportlab.lib.enums import TA_CENTER
+        from reportlab.lib.pagesizes import A4, landscape
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.units import mm
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+        output = BytesIO()
+        document = SimpleDocTemplate(output, pagesize=landscape(A4), rightMargin=10 * mm, leftMargin=10 * mm, topMargin=10 * mm, bottomMargin=10 * mm)
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle("ReportTitle", parent=styles["Title"], fontSize=17, textColor=colors.HexColor("#1D4ED8"), alignment=TA_CENTER, spaceAfter=5)
+        meta_style = ParagraphStyle("ReportMeta", parent=styles["Normal"], fontSize=8, textColor=colors.HexColor("#64748B"), alignment=TA_CENTER, spaceAfter=10)
+        cell_style = ParagraphStyle("Cell", parent=styles["Normal"], fontSize=7, leading=9)
+        story = [Paragraph(f"COFORME Recipient Report - {campaign.name}", title_style), Paragraph(f"Status: {suffix.replace('-', ', ')} | Generated: {datetime.utcnow():%Y-%m-%d %H:%M:%S UTC} | Recipients: {len(rows)}", meta_style)]
+        table_data = [[Paragraph(f"<b>{header}</b>", cell_style) for header in ["#", "Contact", "Phone Number", "Status", "Sent At", "Delivered At", "Error"]]]
+        table_data.extend([[Paragraph(str(value).replace("&", "&amp;").replace("<", "&lt;"), cell_style) for value in row] for row in rows])
+        table = Table(table_data, repeatRows=1, colWidths=[10 * mm, 38 * mm, 34 * mm, 32 * mm, 40 * mm, 40 * mm, 70 * mm])
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#2563EB")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#CBD5E1")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story.append(table)
+        document.build(story)
+        output.seek(0)
+        return StreamingResponse(output, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{safe_name}-{suffix}.pdf"'})
+
+    raise HTTPException(status_code=400, detail="Export format must be xlsx or pdf")
 
 
 @router.post("/{campaign_id}/messages/{message_id}/retry")

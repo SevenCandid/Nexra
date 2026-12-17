@@ -29,6 +29,7 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
     const [successIds, setSuccessIds] = useState(new Set());
     const [statusFilter, setStatusFilter] = useState('all');
     const [stats, setStats] = useState({ total: 0, pending: 0, submitted: 0, delivered: 0, failed: 0 });
+    const [exporting, setExporting] = useState(null);
 
     const isOpen = !!campaign;
 
@@ -194,6 +195,34 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
 
     const statusInfo = (status) => STATUS_BADGE[status] || { variant: 'default', label: status || 'Unknown' };
 
+    const exportFilter = statusFilter === 'pending'
+        ? 'pending,processing'
+        : statusFilter === 'failed'
+            ? 'failed,not_delivered'
+            : statusFilter === 'all' ? '' : statusFilter;
+
+    const downloadExport = async (format) => {
+        setExporting(format);
+        try {
+            const response = await apiClient.get(`/campaigns/${campaign.id}/recipients/export`, {
+                params: { export_format: format, status_filter: exportFilter },
+                responseType: 'blob',
+            });
+            const url = window.URL.createObjectURL(response.data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${campaign.name || 'campaign'}-${statusFilter}.${format === 'xlsx' ? 'xlsx' : 'pdf'}`.replace(/[^a-z0-9._-]/gi, '-');
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (e) {
+            console.error(`Failed to export ${format} recipient report`, e);
+        } finally {
+            setExporting(null);
+        }
+    };
+
     const failedInView = filtered.filter(r => FAILED_STATUSES.includes(r.status));
     const allFailedSelected = failedInView.length > 0 && failedInView.every(r => selected.has(r.id));
     const someFailedSelected = failedInView.some(r => selected.has(r.id));
@@ -208,7 +237,7 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
 
             <!-- Centered recipient panel -->
             <div
-                className=${`fixed inset-0 m-auto w-[calc(100%-1.5rem)] max-w-5xl h-[min(88vh,860px)] z-50 flex flex-col bg-white dark:bg-midnight-950 rounded-3xl shadow-2xl border border-gray-100 dark:border-midnight-800 overflow-hidden transition-all duration-300 ease-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}
+                className=${`fixed inset-0 m-auto w-[calc(100%-1.5rem)] max-w-6xl h-[min(90vh,900px)] z-50 flex flex-col bg-white dark:bg-midnight-950 rounded-3xl shadow-2xl border border-gray-100 dark:border-midnight-800 overflow-hidden transition-all duration-300 ease-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}
             >
                 <!-- Header -->
                 <div className="flex items-start justify-between p-5 border-b border-gray-100 dark:border-midnight-800">
@@ -304,6 +333,15 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
                             className="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 dark:bg-midnight-900 border border-gray-100 dark:border-midnight-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                         />
                     </div>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        <span className="mr-auto text-[10px] font-bold uppercase tracking-wide text-gray-400">Download this group</span>
+                        <${Button} size="sm" variant="secondary" onClick=${() => downloadExport('pdf')} disabled=${!!exporting} className="rounded-xl text-[11px] font-bold">
+                            ${exporting === 'pdf' ? 'Preparing…' : html`<><${Icon} name="file-text" size=${13} /> PDF</>`}
+                        </${Button}>
+                        <${Button} size="sm" variant="secondary" onClick=${() => downloadExport('xlsx')} disabled=${!!exporting} className="rounded-xl text-[11px] font-bold">
+                            ${exporting === 'xlsx' ? 'Preparing…' : html`<><${Icon} name="download" size=${13} /> Excel</>`}
+                        </${Button}>
+                    </div>
                 </div>
 
                 <!-- Recipient List -->
@@ -370,6 +408,8 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
                                                 : html`<p className="text-sm font-semibold text-gray-400 dark:text-midnight-500 truncate">Unknown Contact</p>`
                                             }
                                             <p className="text-xs text-gray-400 dark:text-midnight-500 font-mono mt-0.5">${r.phone}</p>
+                                            ${r.delivered_at && html`<p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5">Delivered ${new Date(r.delivered_at).toLocaleString()}</p>`}
+                                            ${!r.delivered_at && r.sent_at && html`<p className="text-[10px] text-gray-400 dark:text-midnight-500 mt-0.5">Sent ${new Date(r.sent_at).toLocaleString()}</p>`}
                                             ${r.error_message && html`
                                                 <p className="text-[10px] text-rose-400 mt-0.5 truncate" title=${r.error_message}>${r.error_message}</p>
                                             `}
