@@ -6,6 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NEXRA - Admin Control Center</title>
     <link rel="icon" href="assets/NEXRA_IconAbove.png" type="image/png">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('admin_theme') !== 'light') document.documentElement.classList.add('dark');
+            } catch (_) {}
+        }());
+    </script>
 
     <!-- Fonts (System Fallback) -->
     <style>
@@ -184,6 +191,26 @@
             align-items: center;
             justify-content: center;
             transition: all 0.5s ease;
+            background: #f8fafc !important;
+        }
+
+        html { background: #f8fafc; }
+        html.dark { background: #020617; }
+        html.dark #splash-screen { background: #020617 !important; }
+        .admin-splash-orb { position: absolute; width: min(58vw, 360px); height: min(58vw, 360px); border-radius: 999px; background: radial-gradient(circle, rgba(37, 99, 235, 0.14), transparent 68%); animation: admin-splash-breathe 3.2s ease-in-out infinite; }
+        .admin-splash-content { position: relative; z-index: 1; animation: admin-splash-reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .admin-splash-logo { animation: admin-splash-float 2.8s ease-in-out 0.35s infinite; }
+        .admin-splash-dot { width: 5px; height: 5px; border-radius: 999px; background: #2563eb; animation: admin-splash-dot 1.1s ease-in-out infinite; }
+        .admin-splash-dot:nth-child(2) { animation-delay: .14s; }
+        .admin-splash-dot:nth-child(3) { animation-delay: .28s; }
+        html.dark #splash-screen .admin-splash-logo { filter: brightness(0) invert(1); }
+        html.dark #splash-screen .admin-splash-orb { background: radial-gradient(circle, rgba(59, 130, 246, .2), transparent 68%); }
+        html.dark #splash-screen .admin-splash-dot { background: #60a5fa; }
+        @keyframes admin-splash-reveal { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes admin-splash-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        @keyframes admin-splash-breathe { 0%, 100% { transform: scale(.92); opacity: .7; } 50% { transform: scale(1.08); opacity: 1; } }
+        @keyframes admin-splash-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-4px); opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .admin-splash-orb, .admin-splash-content, .admin-splash-logo, .admin-splash-dot { animation: none !important; } }
         }
 
         /* Hide scrollbar utility */
@@ -199,13 +226,12 @@
 
 <body class="bg-gray-50 dark:bg-gray-900 dark:text-white transition-colors duration-300">
     <!-- Instant Splash Screen -->
-    <div id="splash-screen" class="bg-gray-50 dark:bg-gray-900">
-        <div class="text-center flex flex-col items-center justify-center fade-in">
-            <img src="assets/NEXRA_IconAbove.png" alt="NEXRA Logo" 
-                 class="h-12 sm:h-14 mb-5 object-contain drop-shadow-md dark:contrast-125" 
-                 style="height: 48px; width: auto;" />
-            <div class="w-8 h-8 border-[3px] border-primary-100 dark:border-primary-900/30 border-t-primary-600 dark:border-t-primary-500 rounded-full animate-spin shadow-sm"></div>
-            <p class="text-xs font-bold text-gray-400 mt-4 uppercase tracking-[0.2em]">Staff Entry</p>
+    <div id="splash-screen" class="bg-gray-50">
+        <div class="admin-splash-orb" aria-hidden="true"></div>
+        <div class="admin-splash-content text-center flex flex-col items-center justify-center fade-in">
+            <img src="assets/coforme-wordmark.png" alt="COFORME Logo" class="admin-splash-logo h-12 sm:h-14 mb-5 object-contain drop-shadow-md" />
+            <div class="flex items-center gap-1.5" role="status" aria-label="Loading admin console"><span class="admin-splash-dot"></span><span class="admin-splash-dot"></span><span class="admin-splash-dot"></span></div>
+            <p class="text-xs font-bold text-gray-400 mt-4 uppercase tracking-[0.2em]">Admin Console</p>
         </div>
     </div>
 
