@@ -13,6 +13,7 @@ export const AdminApprovalPage = () => {
 
     useEffect(() => {
         fetchRequests();
+        apiClient.post('/notifications/read-sender-id-alerts').catch(() => {});
     }, [tab]);
 
     useEffect(() => {

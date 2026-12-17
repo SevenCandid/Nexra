@@ -55,3 +55,17 @@ async def mark_all_as_read(
     await db.execute(stmt)
     await db.commit()
     return {"message": "All notifications marked as read"}
+
+@router.post("/read-sender-id-alerts", status_code=status.HTTP_200_OK)
+async def mark_sender_id_alerts_read(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_user)
+):
+    stmt = update(Notification).where(
+        Notification.user_id == current_user.id,
+        Notification.is_read == False,
+        Notification.title == "New Sender ID request",
+    ).values(is_read=True)
+    await db.execute(stmt)
+    await db.commit()
+    return {"message": "Sender ID alerts marked as read"}

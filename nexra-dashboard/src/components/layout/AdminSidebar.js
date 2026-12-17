@@ -1,10 +1,26 @@
 import { html, useState, useEffect, useRef, useMemo, useCallback } from '../../utils/htm.js';
 import { Icon, Button, Badge, Card, Modal, Skeleton, Input, Dropdown } from '../ui/index.js';
 import { useAuth } from '../../context/index.js';
+import apiClient from '../../api/client.js';
 
 export const AdminSidebar = ({ currentPage, onNavigate }) => {
     const { user, logout } = useAuth();
     const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
+    const [pendingSenderIds, setPendingSenderIds] = useState(0);
+
+    const fetchPendingSenderIds = async () => {
+        if (!(user?.role === 'superadmin' || user?.permissions?.manage_sender_ids)) return;
+        try {
+            const response = await apiClient.get('/sender-ids/admin/pending-count');
+            setPendingSenderIds(Number(response.data?.count || 0));
+        } catch (_) {}
+    };
+
+    useEffect(() => {
+        fetchPendingSenderIds();
+        const timer = setInterval(fetchPendingSenderIds, 15000);
+        return () => clearInterval(timer);
+    }, [user?.role, user?.permissions?.manage_sender_ids]);
     
     useEffect(() => {
         const handleThemeChange = () => setIsDark(document.documentElement.classList.contains('dark'));
@@ -61,7 +77,8 @@ export const AdminSidebar = ({ currentPage, onNavigate }) => {
                             : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}"
                     >
                         <${Icon} name="check-square" size=${20} />
-                        <span>Sender ID Approvals</span>
+                        <span className="flex-1 text-left">Sender ID Approvals</span>
+                        ${pendingSenderIds > 0 && html`<span className="min-w-5 h-5 px-1.5 flex items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-black">${pendingSenderIds > 99 ? '99+' : pendingSenderIds}</span>`}
                     </button>`}
                     ${(user?.role === 'superadmin' || user?.permissions?.manage_platform) && html`
                         <button

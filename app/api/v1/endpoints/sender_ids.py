@@ -7,7 +7,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.api import deps
 from app.core.config import settings
@@ -129,9 +129,31 @@ async def request_sender_id(
         organization_id=current_user.organization_id,
     )
     db.add(db_obj)
+    admins_result = await db.execute(select(User).where(User.is_active == True))
+    for admin_user in admins_result.scalars().all():
+        role = getattr(admin_user.role, "value", admin_user.role)
+        allowed = role == "superadmin" or (role == "staff" and (admin_user.permissions or {}).get("manage_sender_ids") is True)
+        if allowed:
+            db.add(Notification(
+                title="New Sender ID request",
+                message=f"{current_user.full_name or current_user.email} requested '{sender_in.sender_id}'.",
+                type="info", link="admin.html#/approvals",
+                user_id=admin_user.id, organization_id=admin_user.organization_id,
+            ))
     await db.commit()
     await db.refresh(db_obj)
     return db_obj
+
+
+@router.get("/admin/pending-count")
+async def pending_sender_id_count(
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(deps.require_permission("manage_sender_ids")),
+):
+    result = await db.execute(select(func.count(SenderID.id)).where(
+        SenderID.status.in_([SenderIDStatus.PENDING.value, SenderIDStatus.NEED_VERIFICATION.value])
+    ))
+    return {"count": result.scalar_one() or 0}
 
 
 from pydantic import BaseModel
