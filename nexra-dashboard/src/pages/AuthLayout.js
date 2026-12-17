@@ -1,9 +1,10 @@
 import { html } from '../utils/htm.js';
 import { Icon } from '../components/ui/Icon.js';
 
-export const AuthLayout = ({ children, view, setView, isLogin }) => {
+export const AuthLayout = ({ children, view, setView, isLogin, isTransitioning = false }) => {
     return html`
         <div className="h-[100dvh] w-full bg-white dark:bg-midnight-950 overflow-hidden flex flex-col lg:flex-row relative selection:bg-primary-500/30">
+            ${isTransitioning && html`<div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white/95 dark:bg-midnight-950/95 backdrop-blur-md" role="status" aria-live="polite" aria-label="Loading COFORME"><div className="absolute h-56 w-56 rounded-full bg-primary-500/15 blur-3xl auth-orb-drift"></div><img src="assets/coforme%20full_dark.png" alt="COFORME" className="relative z-10 h-12 sm:h-14 w-auto object-contain drop-shadow-lg auth-logo-pulse" /><div className="relative z-10 mt-6 flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary-500 animate-bounce"></span><span className="h-2 w-2 rounded-full bg-primary-500 animate-bounce [animation-delay:150ms]"></span><span className="h-2 w-2 rounded-full bg-primary-500 animate-bounce [animation-delay:300ms]"></span></div><p className="relative z-10 mt-3 text-xs font-semibold tracking-wide text-gray-500 dark:text-gray-400">Preparing your workspace...</p></div>`}
             <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary-500/10 blur-[100px] rounded-full pointer-events-none hidden lg:block auth-orb-drift"></div>
             <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-500/10 blur-[100px] rounded-full pointer-events-none hidden lg:block auth-orb-drift" style=${{ animationDelay: '2s' }}></div>
 

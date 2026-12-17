@@ -28,7 +28,7 @@ export const AdminLoginPage = () => {
     };
 
     return html`
-        <${AuthLayout} isLogin=${true} loginType=${loginType}>
+        <${AuthLayout} isLogin=${true} loginType=${loginType} isTransitioning=${loading}>
             <div className="flex bg-gray-100 dark:bg-midnight-800 p-1 rounded-xl mb-6">
                 <button
                     type="button"

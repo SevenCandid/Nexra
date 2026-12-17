@@ -31,7 +31,7 @@ export const AdminRegisterPage = () => {
     const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
     return html`
-        <${AuthLayout} isLogin=${false}>
+        <${AuthLayout} isLogin=${false} isTransitioning=${loading}>
             <div className="flex bg-gray-100 dark:bg-midnight-800 p-1 rounded-xl mb-6">
                 <button 
                     onClick=${() => setRegType('staff')}

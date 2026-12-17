@@ -12,6 +12,7 @@ export const LoginPage = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
 
     useEffect(() => {
         const handleResize = () => { if (window.innerWidth >= 1024) setView('form'); };
@@ -43,11 +44,14 @@ export const LoginPage = () => {
     }, []);
 
     const handleGoogleLogin = async () => {
+        setGoogleLoading(true);
+        setError('');
         try {
             const response = await apiClient.get('/auth/google/login');
             window.location.href = response.data.url;
         } catch (err) {
             setError('Google login is currently unavailable. Please ensure Client ID is configured.');
+            setGoogleLoading(false);
         }
     };
 
@@ -66,7 +70,7 @@ export const LoginPage = () => {
     };
 
     return html`
-        <${AuthLayout} view=${view} setView=${setView} isLogin=${true}>
+        <${AuthLayout} view=${view} setView=${setView} isLogin=${true} isTransitioning=${loading || googleLoading}>
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Welcome back</h2>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Sign in to your account to continue</p>

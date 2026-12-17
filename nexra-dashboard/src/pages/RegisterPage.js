@@ -94,6 +94,7 @@ export const RegisterPage = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
 
     useEffect(() => {
         const handleResize = () => { if (window.innerWidth >= 1024) setView('form'); };
@@ -111,11 +112,14 @@ export const RegisterPage = () => {
     }, []);
 
     const handleGoogleLogin = async () => {
+        setGoogleLoading(true);
+        setError('');
         try {
             const response = await apiClient.get('/auth/google/login');
             window.location.href = response.data.url;
         } catch (err) {
             setError('Google login is currently unavailable. Please ensure Client ID is configured.');
+            setGoogleLoading(false);
         }
     };
 
@@ -145,7 +149,7 @@ export const RegisterPage = () => {
     const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
     return html`
-        <${AuthLayout} view=${view} setView=${setView} isLogin=${false}>
+        <${AuthLayout} view=${view} setView=${setView} isLogin=${false} isTransitioning=${loading || googleLoading}>
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Create an account</h2>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Sign up to get started.</p>

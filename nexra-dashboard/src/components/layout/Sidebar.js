@@ -27,9 +27,7 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
     return html`
         <aside className="hidden lg:flex lg:flex-col lg:w-72 bg-white dark:bg-midnight-950 border-r border-gray-200 dark:border-midnight-800 h-full min-h-0 sticky top-0 overflow-hidden transition-colors">
             <div className="h-[72px] px-4 border-b border-gray-200 dark:border-midnight-800 flex items-center justify-center shrink-0">
-                <div className="dark:bg-white/5 dark:p-1 dark:rounded-xl dark:border dark:border-white/5 transition-all">
-                    <img src="assets/coforme%20full_dark.png" alt="COFORME" className="h-10 w-auto" />
-                </div>
+                <img src="assets/coforme%20full_dark.png" alt="COFORME" className="h-12 w-auto object-contain" />
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar">
