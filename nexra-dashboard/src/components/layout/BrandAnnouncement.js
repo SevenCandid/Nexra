@@ -42,7 +42,7 @@ export const BrandAnnouncement = () => {
                 </div>
                 <p className=${`min-w-0 flex-1 ${expanded ? 'whitespace-normal' : 'truncate sm:whitespace-normal sm:line-clamp-2'}`}>
                     <strong className="font-black text-slate-900 dark:text-white">We have a new name.</strong>
-                    <span className="ml-1">NexraGrid is now <strong className="font-black text-blue-700 dark:text-blue-300">Coforme</strong>, with the same platform, services, and commitment to keeping you connected.</span>
+                    <span className="ml-1"><strong className="font-black text-blue-700 dark:text-blue-300">COFORME</strong> is our new identity, with the same platform, services, and commitment to keeping you connected.</span>
                 </p>
                 ${!expanded && html`
                     <button type="button" onClick=${() => setExpanded(true)} className="shrink-0 text-[10px] font-black text-blue-700 underline underline-offset-2 sm:hidden dark:text-blue-300">

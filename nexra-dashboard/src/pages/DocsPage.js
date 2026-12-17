@@ -11,7 +11,7 @@ const sections = [
         content: [
             {
                 heading: 'What is COFORME?',
-                body: `NEXRA is a powerful, enterprise-grade bulk SMS messaging platform built for businesses in Ghana and across Africa. It enables organizations to send high-volume SMS campaigns, manage contacts, track delivery in real time, and integrate programmatically via a REST API.\n\nWhether you're sending OTP codes, marketing blasts, appointment reminders, or transactional alerts — NEXRA handles it all through a clean, intuitive dashboard.`
+                body: `COFORME is a powerful, enterprise-grade bulk SMS messaging platform built for businesses in Ghana and across Africa. It enables organizations to send high-volume SMS campaigns, manage contacts, track delivery in real time, and integrate programmatically via a REST API.\n\nWhether you're sending OTP codes, marketing blasts, appointment reminders, or transactional alerts — COFORME handles it all through a clean, intuitive dashboard.`
             },
             {
                 heading: 'Core Features',
@@ -36,7 +36,7 @@ const sections = [
         content: [
             {
                 heading: 'Step 1 — Create Your Account',
-                body: `Visit your NEXRA dashboard URL and click "Create Account". Fill in your full name, business email, organization name, and a strong password (min 8 characters, 1 uppercase, 1 digit). Click "Create Account" to proceed.\n\nIf you were invited by your organization's admin, you will have received a staff invitation link via email — use that to register directly under your organization.`
+                body: `Visit your COFORME dashboard URL and click "Create Account". Fill in your full name, business email, organization name, and a strong password (min 8 characters, 1 uppercase, 1 digit). Click "Create Account" to proceed.\n\nIf you were invited by your organization's admin, you will have received a staff invitation link via email — use that to register directly under your organization.`
             },
             {
                 heading: 'Step 2 — Fund Your Wallet',
@@ -44,7 +44,7 @@ const sections = [
             },
             {
                 heading: 'Step 3 — Request a Sender ID',
-                body: `A Sender ID is the name your recipients see as the sender (e.g. "MY-BRAND"). Navigate to Sender IDs → Request New. Your Sender ID must be 3–11 characters with no spaces. Requests are reviewed by the NEXRA team and approved within 2–4 business hours.`
+                body: `A Sender ID is the name your recipients see as the sender (e.g. "MY-BRAND"). Navigate to Sender IDs → Request New. Your Sender ID must be 3–11 characters with no spaces. Requests are reviewed by the COFORME team and approved within 2–4 business hours.`
             },
             {
                 heading: 'Step 4 — Add Your Contacts',
@@ -64,7 +64,7 @@ const sections = [
         content: [
             {
                 heading: 'What is a Sender ID?',
-                body: `A Sender ID is the alphanumeric name displayed to your recipients as the "From" field when they receive your SMS. Instead of seeing a random number, they see your brand name (e.g. "NEXRA", "SHOPIFY", "HOSPITAL").\n\nSender IDs must be registered and approved by Ghana's NCA via your SMS provider before they can be used.`
+                body: `A Sender ID is the alphanumeric name displayed to your recipients as the "From" field when they receive your SMS. Instead of seeing a random number, they see your brand name (e.g. "COFORME", "SHOPIFY", "HOSPITAL").\n\nSender IDs must be registered and approved by Ghana's NCA via your SMS provider before they can be used.`
             },
             {
                 heading: 'Rules & Requirements',
@@ -79,7 +79,7 @@ const sections = [
             {
                 heading: 'Status Meanings',
                 list: [
-                    '🟡 Pending — Under review by NEXRA admin',
+                    '🟡 Pending — Under review by COFORME admin',
                     '✅ Approved — Ready to use in campaigns',
                     '❌ Rejected — Does not meet requirements (see admin comment)',
                 ]
@@ -123,7 +123,7 @@ const sections = [
             },
             {
                 heading: 'Message Personalization',
-                body: `NEXRA supports dynamic variables in your message content. These are automatically replaced per recipient at send time:\n{first_name} — recipient's first name\n{last_name} — recipient's last name\n{name} — recipient's full name\n{phone_number} — recipient's phone number\n\nExample: "Hello {first_name}, your order is ready!" will be personalized for each contact.`
+                body: `COFORME supports dynamic variables in your message content. These are automatically replaced per recipient at send time:\n{first_name} — recipient's first name\n{last_name} — recipient's last name\n{name} — recipient's full name\n{phone_number} — recipient's phone number\n\nExample: "Hello {first_name}, your order is ready!" will be personalized for each contact.`
             },
             {
                 heading: 'Campaign Statuses',
@@ -154,11 +154,11 @@ const sections = [
         content: [
             {
                 heading: 'How Delivery Tracking Works',
-                body: `NEXRA uses a dual-layer delivery tracking system to ensure accurate statuses even in unreliable network conditions:\n\n1. Arkesel sends Delivery Receipt (DLR) webhooks to NEXRA whenever a carrier confirms delivery.\n2. A background polling worker runs every 2 minutes to actively check the status of any messages still in SUBMITTED state, as a fallback in case webhooks are missed.`
+                body: `COFORME uses a dual-layer delivery tracking system to ensure accurate statuses even in unreliable network conditions:\n\n1. Arkesel sends Delivery Receipt (DLR) webhooks to COFORME whenever a carrier confirms delivery.\n2. A background polling worker runs every 2 minutes to actively check the status of any messages still in SUBMITTED state, as a fallback in case webhooks are missed.`
             },
             {
                 heading: 'Carrier DLR Loss Fallback',
-                body: `Mobile carrier networks sometimes drop or delay delivery receipts — especially for multi-part messages. If a message remains in SUBMITTED status for more than 15 minutes without a DLR arriving, NEXRA automatically marks it as DELIVERED.\n\nThis prevents campaigns from getting permanently stuck in a "Delivering" state due to carrier-side tracking failures rather than actual non-delivery.`
+                body: `Mobile carrier networks sometimes drop or delay delivery receipts — especially for multi-part messages. If a message remains in SUBMITTED status for more than 15 minutes without a DLR arriving, COFORME automatically marks it as DELIVERED.\n\nThis prevents campaigns from getting permanently stuck in a "Delivering" state due to carrier-side tracking failures rather than actual non-delivery.`
             },
             {
                 heading: 'Message Status Lifecycle',
@@ -183,7 +183,7 @@ const sections = [
         content: [
             {
                 heading: 'How Credits Work',
-                body: `NEXRA uses a credit-based billing system. 1 credit = 1 standard SMS (up to 160 characters) to a Ghana network. Longer messages are split into multiple parts (160 characters for the first part, 153 for subsequent parts) and consume additional credits proportionally, up to a maximum of 612 characters (4 credits).\n\nCredits are deducted from your organization's wallet the moment a message is dispatched. If delivery fails, the credit is automatically refunded to your wallet.`
+                body: `COFORME uses a credit-based billing system. 1 credit = 1 standard SMS (up to 160 characters) to a Ghana network. Longer messages are split into multiple parts (160 characters for the first part, 153 for subsequent parts) and consume additional credits proportionally, up to a maximum of 612 characters (4 credits).\n\nCredits are deducted from your organization's wallet the moment a message is dispatched. If delivery fails, the credit is automatically refunded to your wallet.`
             },
             {
                 heading: 'Credit Types',
@@ -219,7 +219,7 @@ const sections = [
             },
             {
                 heading: 'Character Count',
-                body: `NEXRA shows the character count for every template. Standard SMS supports 160 characters for the first part, and 153 characters for subsequent parts. The maximum allowed length is 612 characters (4 parts). Going over 160 results in a multi-part SMS which costs additional credits.`
+                body: `COFORME shows the character count for every template. Standard SMS supports 160 characters for the first part, and 153 characters for subsequent parts. The maximum allowed length is 612 characters (4 parts). Going over 160 results in a multi-part SMS which costs additional credits.`
             }
         ]
     },
@@ -231,7 +231,7 @@ const sections = [
         content: [
             {
                 heading: 'Overview',
-                body: `NEXRA provides a REST API that lets you programmatically send SMS, manage contacts, and receive delivery reports. All API requests require an API key passed in the request header as X-API-Key.\n\nYour API key must be generated from the Developer → API & Integration page inside the dashboard.`
+                body: `COFORME provides a REST API that lets you programmatically send SMS, manage contacts, and receive delivery reports. All API requests require an API key passed in the request header as X-API-Key.\n\nYour API key must be generated from the Developer → API & Integration page inside the dashboard.`
             },
             {
                 heading: 'Authentication',
@@ -273,11 +273,11 @@ const sections = [
         content: [
             {
                 heading: 'What are Webhooks?',
-                body: `Webhooks allow NEXRA to push delivery status events to your own server in real time. Instead of polling the API to check if a message was delivered, your server receives an HTTP POST the moment the carrier confirms delivery or failure.\n\nNote: NEXRA also runs an active background poller every 2 minutes as a fallback to ensure delivery statuses are always synced even if your webhook endpoint is temporarily down.`
+                body: `Webhooks allow COFORME to push delivery status events to your own server in real time. Instead of polling the API to check if a message was delivered, your server receives an HTTP POST the moment the carrier confirms delivery or failure.\n\nNote: COFORME also runs an active background poller every 2 minutes as a fallback to ensure delivery statuses are always synced even if your webhook endpoint is temporarily down.`
             },
             {
                 heading: 'Setting Up a Webhook',
-                body: `Go to Developer → API & Integration → Webhooks → Add URL. Enter your publicly accessible endpoint URL. NEXRA will send POST requests to this URL for every message.delivered and message.failed event from your organization.`
+                body: `Go to Developer → API & Integration → Webhooks → Add URL. Enter your publicly accessible endpoint URL. COFORME will send POST requests to this URL for every message.delivered and message.failed event from your organization.`
             },
             {
                 heading: 'Payload Format',
