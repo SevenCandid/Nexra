@@ -20,14 +20,14 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
     ];
 
     return html`
-        <aside className="hidden lg:flex lg:flex-col lg:w-72 bg-white dark:bg-midnight-950 border-r border-gray-200 dark:border-midnight-800 h-screen min-h-0 sticky top-0 overflow-hidden transition-colors">
+        <aside className="hidden lg:flex lg:flex-col lg:w-72 bg-white dark:bg-midnight-950 border-r border-gray-200 dark:border-midnight-800 h-screen min-h-0 sticky top-0 overflow-y-auto custom-scrollbar transition-colors">
             <div className="p-4 border-b border-gray-200 dark:border-midnight-800 flex justify-center">
                 <div className="dark:bg-white/5 dark:p-1 dark:rounded-xl dark:border dark:border-white/5 transition-all">
                     <img src="assets/coforme-wordmark.png" alt="COFORME" className="h-12 w-auto dark:hidden" />
                     <div className="hidden items-center gap-2 dark:flex"><img src="assets/coforme-mark.png" alt="COFORME" className="h-9 w-9 rounded-full object-cover" /><span className="text-xl font-black tracking-tight text-white">COFORME</span></div>
                 </div>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar" style=${{ height: 'calc(100dvh - 76px)', flexShrink: 1 }}>
+            <div className="flex-none">
                 <nav className="p-4 pb-8 space-y-1">
                     ${navItems.map((item) => html`
                         <button key=${item.id} onClick=${() => item.isReport ? handleReportIssue() : onNavigate(item.id)} className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${item.isReport ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20' : item.isReview ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20' : currentPage === item.id ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-medium' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}">
