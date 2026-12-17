@@ -140,7 +140,7 @@ export const SenderIDManagement = () => {
 
     const handleRequest = async (e) => {
         e.preventDefault();
-        const cleanId = requestForm.sender_id.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const cleanId = requestForm.sender_id.trim().replace(/[^A-Za-z0-9]/g, '');
         if (!cleanId || cleanId.length < 3) {
             showToast('Sender ID must be at least 3 alphanumeric characters', 'error');
             return;
@@ -187,7 +187,7 @@ export const SenderIDManagement = () => {
 
     const handleAdminAdd = async (e) => {
         e.preventDefault();
-        const cleanId = requestForm.sender_id.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const cleanId = requestForm.sender_id.trim().replace(/[^A-Za-z0-9]/g, '');
         if (!cleanId || cleanId.length < 3) {
             showToast('Sender ID must be at least 3 alphanumeric characters', 'error');
             return;
@@ -303,7 +303,7 @@ export const SenderIDManagement = () => {
                                 hint="Max 11 chars"
                                 placeholder="e.g. MYBRAND"
                                 value=${requestForm.sender_id}
-                                onChange=${(e) => handleChange('sender_id', e.target.value.toUpperCase())}
+                                onChange=${(e) => handleChange('sender_id', e.target.value)}
                                 maxLength=${11}
                                 className="text-lg font-black tracking-widest text-primary-700 dark:text-primary-400"
                                 required
@@ -342,7 +342,7 @@ export const SenderIDManagement = () => {
                         hint="Max 11 chars"
                         placeholder="e.g. MYBRAND"
                         value=${requestForm.sender_id}
-                        onChange=${(e) => handleChange('sender_id', e.target.value.toUpperCase())}
+                        onChange=${(e) => handleChange('sender_id', e.target.value)}
                         maxLength=${11}
                         className="text-lg font-black tracking-widest text-primary-700 dark:text-primary-400"
                         required
