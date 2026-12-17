@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
-from io import BytesIO
+from io import BytesIO, StringIO
+import csv
 import logging
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -609,6 +610,7 @@ async def export_campaign_recipients(
         "delivered": "Delivered", "failed": "Failed", "not_delivered": "Not Delivered",
     }
     rows = []
+    headers = ["#", "Contact", "Phone Number", "Status", "Sent At", "Delivered At", "Error"]
     for index, message in enumerate(messages, start=1):
         rows.append([
             index,
@@ -623,6 +625,18 @@ async def export_campaign_recipients(
     normalized_format = export_format.lower().strip()
     safe_name = "".join(char if char.isalnum() or char in "-_" else "-" for char in campaign.name).strip("-") or "campaign"
     suffix = status_filter.replace(',', '-') if status_filter else "all"
+
+    if normalized_format == "csv":
+        output = StringIO()
+        writer = csv.writer(output, lineterminator="\n")
+        writer.writerow(headers)
+        writer.writerows(rows)
+        csv_bytes = BytesIO(output.getvalue().encode("utf-8-sig"))
+        return StreamingResponse(
+            csv_bytes,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}-{suffix}.csv"'}
+        )
 
     if normalized_format in {"xlsx", "excel"}:
         from openpyxl import Workbook
@@ -640,7 +654,6 @@ async def export_campaign_recipients(
         sheet.merge_cells("A2:G2")
         sheet["A2"] = f"Status: {suffix.replace('-', ', ')} | Generated: {datetime.utcnow():%Y-%m-%d %H:%M:%S UTC} | Recipients: {len(rows)}"
         sheet["A2"].font = Font(italic=True, color="64748B")
-        headers = ["#", "Contact", "Phone Number", "Status", "Sent At", "Delivered At", "Error"]
         for column, header in enumerate(headers, start=1):
             cell = sheet.cell(row=4, column=column, value=header)
             cell.font = Font(bold=True, color="FFFFFF")
@@ -691,7 +704,7 @@ async def export_campaign_recipients(
         output.seek(0)
         return StreamingResponse(output, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{safe_name}-{suffix}.pdf"'})
 
-    raise HTTPException(status_code=400, detail="Export format must be xlsx or pdf")
+    raise HTTPException(status_code=400, detail="Export format must be csv, xlsx, or pdf")
 
 
 @router.post("/{campaign_id}/messages/{message_id}/retry")

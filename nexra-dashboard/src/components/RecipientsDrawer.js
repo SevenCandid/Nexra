@@ -30,6 +30,7 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
     const [statusFilter, setStatusFilter] = useState('all');
     const [stats, setStats] = useState({ total: 0, pending: 0, submitted: 0, delivered: 0, failed: 0 });
     const [exporting, setExporting] = useState(null);
+    const [timeZone, setTimeZone] = useState(() => localStorage.getItem('coforme_timezone') || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
 
     const isOpen = !!campaign;
 
@@ -211,7 +212,8 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
             const url = window.URL.createObjectURL(response.data);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `${campaign.name || 'campaign'}-${statusFilter}.${format === 'xlsx' ? 'xlsx' : 'pdf'}`.replace(/[^a-z0-9._-]/gi, '-');
+            const extension = format === 'xlsx' ? 'xlsx' : format;
+            link.download = `${campaign.name || 'campaign'}-${statusFilter}.${extension}`.replace(/[^a-z0-9._-]/gi, '-');
             document.body.appendChild(link);
             link.click();
             link.remove();
@@ -221,6 +223,20 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
         } finally {
             setExporting(null);
         }
+    };
+
+    const formatTimestamp = (value) => {
+        if (!value) return '';
+        try {
+            return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(value));
+        } catch (_) {
+            return new Date(value).toLocaleString();
+        }
+    };
+
+    const updateTimeZone = (value) => {
+        setTimeZone(value);
+        localStorage.setItem('coforme_timezone', value);
     };
 
     const failedInView = filtered.filter(r => FAILED_STATUSES.includes(r.status));
@@ -335,6 +351,21 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
                     </div>
                     <div className="flex flex-wrap items-center justify-end gap-2">
                         <span className="mr-auto text-[10px] font-bold uppercase tracking-wide text-gray-400">Download this group</span>
+                        <label className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-gray-400">
+                            Time zone
+                            <select value=${timeZone} onChange=${e => updateTimeZone(e.target.value)} className="max-w-[150px] rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-[10px] font-semibold normal-case text-gray-600 outline-none dark:border-midnight-700 dark:bg-midnight-900 dark:text-gray-300">
+                                <option value=${Intl.DateTimeFormat().resolvedOptions().timeZone}>Device default</option>
+                                <option value="UTC">UTC</option>
+                                <option value="Africa/Accra">Accra</option>
+                                <option value="Africa/Lagos">Lagos</option>
+                                <option value="Europe/London">London</option>
+                                <option value="America/New_York">New York</option>
+                                <option value="Asia/Dubai">Dubai</option>
+                            </select>
+                        </label>
+                        <${Button} size="sm" variant="secondary" onClick=${() => downloadExport('csv')} disabled=${!!exporting} className="rounded-xl text-[11px] font-bold">
+                            ${exporting === 'csv' ? 'Preparing...' : html`<${Icon} name="download" size=${13} /> CSV`}
+                        </${Button}>
                         <${Button} size="sm" variant="secondary" onClick=${() => downloadExport('pdf')} disabled=${!!exporting} className="rounded-xl text-[11px] font-bold">
                             ${exporting === 'pdf' ? 'Preparing...' : html`<${Icon} name="file-text" size=${13} /> PDF`}
                         </${Button}>
@@ -408,8 +439,8 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
                                                 : html`<p className="text-sm font-semibold text-gray-400 dark:text-midnight-500 truncate">Unknown Contact</p>`
                                             }
                                             <p className="text-xs text-gray-400 dark:text-midnight-500 font-mono mt-0.5">${r.phone}</p>
-                                            ${r.delivered_at && html`<p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5">Delivered ${new Date(r.delivered_at).toLocaleString()}</p>`}
-                                            ${!r.delivered_at && r.sent_at && html`<p className="text-[10px] text-gray-400 dark:text-midnight-500 mt-0.5">Sent ${new Date(r.sent_at).toLocaleString()}</p>`}
+                                            ${r.delivered_at && html`<p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5">Delivered ${formatTimestamp(r.delivered_at)}</p>`}
+                                            ${!r.delivered_at && r.sent_at && html`<p className="text-[10px] text-gray-400 dark:text-midnight-500 mt-0.5">Sent ${formatTimestamp(r.sent_at)}</p>`}
                                             ${r.error_message && html`
                                                 <p className="text-[10px] text-rose-400 mt-0.5 truncate" title=${r.error_message}>${r.error_message}</p>
                                             `}

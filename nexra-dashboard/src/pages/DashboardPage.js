@@ -170,6 +170,7 @@ export const DashboardPage = () => {
 
     const s = analytics.success_rate;
     const totalMessages = (s.delivered || 0) + (s.submitted || 0) + (s.delivering || 0) + (s.not_delivered || 0) + (s.failed || 0);
+    const failedMessages = (s.failed || 0) + (s.not_delivered || 0);
 
     return html`
         <div className="space-y-6 fade-in">
@@ -220,6 +221,21 @@ export const DashboardPage = () => {
                     </select>
                 </div>
             </div>
+
+            ${failedMessages > 0 && html`
+                <div className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 shadow-sm dark:border-rose-900/50 dark:bg-rose-950/30 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-3">
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
+                            <${Icon} name="alert-triangle" size=${16} />
+                        </div>
+                        <div>
+                            <p className="text-sm font-black text-rose-900 dark:text-rose-200">${failedMessages.toLocaleString()} message${failedMessages === 1 ? '' : 's'} need attention</p>
+                            <p className="mt-0.5 text-xs text-rose-700 dark:text-rose-300">Some messages were not delivered. Open Messages to review the affected recipients.</p>
+                        </div>
+                    </div>
+                    <a href="#/messages" className="shrink-0 rounded-xl bg-rose-600 px-3 py-2 text-center text-xs font-bold text-white transition hover:bg-rose-700">Review failures</a>
+                </div>
+            `}
 
             <${HolidayHero} />
 
