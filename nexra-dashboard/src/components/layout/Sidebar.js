@@ -33,7 +33,7 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
                 </div>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-scroll overscroll-contain custom-scrollbar">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar" style=${{ maxHeight: 'calc(100dvh - 76px)' }}>
             <nav className="p-4 space-y-1">
                 ${navItems.map((item) => html`
                     <button
