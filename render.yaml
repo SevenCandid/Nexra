@@ -12,7 +12,7 @@ services:
       - key: PYTHON_VERSION
         value: "3.11.8"
       - key: FRONTEND_URL
-        value: https://nexrasms.netlify.app
+        value: https://coforme.netlify.app/app
       - key: DATABASE_URL
         sync: false
       - key: SECRET_KEY

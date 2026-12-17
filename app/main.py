@@ -117,6 +117,8 @@ origins = [
     "http://127.0.0.1:8080",
     "http://127.0.0.1:3000",
     "https://nexrasms.netlify.app",
+    "https://coforme.netlify.app",
+    "https://coforme.netlify.app/app",
 ]
 
 # Add the configured frontend URL if it's not already there
