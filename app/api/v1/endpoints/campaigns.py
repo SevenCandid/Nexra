@@ -494,6 +494,7 @@ async def get_campaign_recipients(
     campaign_id: int,
     skip: int = 0,
     limit: int = 50,
+    status: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(deps.get_current_active_user)
 ):
@@ -514,6 +515,9 @@ async def get_campaign_recipients(
         SMSMessage.campaign_id == campaign_id,
         SMSMessage.organization_id == current_user.organization_id
     )
+    status_values = [value.strip().lower() for value in (status or '').split(',') if value.strip()]
+    if status_values:
+        count_stmt = count_stmt.where(SMSMessage.status.in_(status_values))
     count_res = await db.execute(count_stmt)
     total = count_res.scalar() or 0
 
@@ -527,6 +531,8 @@ async def get_campaign_recipients(
         .offset(skip)
         .limit(limit)
     )
+    if status_values:
+        msg_stmt = msg_stmt.where(SMSMessage.status.in_(status_values))
     msg_res = await db.execute(msg_stmt)
     messages = msg_res.scalars().all()
 

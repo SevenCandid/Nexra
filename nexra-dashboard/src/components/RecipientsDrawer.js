@@ -27,6 +27,8 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
     const [retryingAll, setRetryingAll] = useState(false);
     const [retryingSelected, setRetryingSelected] = useState(false);
     const [successIds, setSuccessIds] = useState(new Set());
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [stats, setStats] = useState({ total: 0, pending: 0, submitted: 0, delivered: 0, failed: 0 });
 
     const isOpen = !!campaign;
 
@@ -35,20 +37,52 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
         setPage(0);
         setSearch('');
         setSelected(new Set());
+        setStatusFilter('all');
     }, [campaign?.id]);
 
     useEffect(() => {
         if (!campaign) return;
         fetchRecipients();
-    }, [campaign?.id, page]);
+    }, [campaign?.id, page, statusFilter]);
+
+    useEffect(() => {
+        if (!campaign) return;
+        const handleRealtimeUpdate = () => {
+            fetchRecipients(true);
+            fetchStats();
+        };
+        window.addEventListener('nexra:update', handleRealtimeUpdate);
+        return () => window.removeEventListener('nexra:update', handleRealtimeUpdate);
+    }, [campaign?.id, page, statusFilter]);
+
+    useEffect(() => {
+        if (!campaign) return;
+        fetchStats();
+        const interval = window.setInterval(() => {
+            fetchRecipients(true);
+            fetchStats();
+        }, 15000);
+        return () => window.clearInterval(interval);
+    }, [campaign?.id, statusFilter]);
+
+    const fetchStats = async () => {
+        try {
+            const res = await apiClient.get(`/campaigns/${campaign.id}/stats`);
+            setStats(res.data || {});
+        } catch (e) {
+            console.error('Failed to fetch recipient stats', e);
+        }
+    };
 
     const fetchRecipients = async (silent = false) => {
         if (!silent) setLoading(true);
         try {
-            const res = await apiClient.get(
-                `/campaigns/${campaign.id}/recipients`,
-                { params: { skip: page * PAGE_SIZE, limit: PAGE_SIZE } }
-            );
+            const params = { skip: page * PAGE_SIZE, limit: PAGE_SIZE };
+            if (statusFilter === 'pending') params.status = 'pending,processing';
+            if (statusFilter === 'submitted') params.status = 'submitted';
+            if (statusFilter === 'delivered') params.status = 'delivered';
+            if (statusFilter === 'failed') params.status = 'failed,not_delivered';
+            const res = await apiClient.get(`/campaigns/${campaign.id}/recipients`, { params });
             setRecipients(res.data.items || []);
             setTotal(res.data.total || 0);
             setSelected(new Set());
@@ -172,9 +206,9 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
                 className=${`fixed inset-0 z-40 bg-midnight-950/30 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
             ></div>
 
-            <!-- Drawer Panel -->
+            <!-- Centered recipient panel -->
             <div
-                className=${`fixed top-0 right-0 h-full w-full max-w-md z-50 flex flex-col bg-white dark:bg-midnight-950 shadow-2xl transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+                className=${`fixed inset-0 m-auto w-[calc(100%-1.5rem)] max-w-5xl h-[min(88vh,860px)] z-50 flex flex-col bg-white dark:bg-midnight-950 rounded-3xl shadow-2xl border border-gray-100 dark:border-midnight-800 overflow-hidden transition-all duration-300 ease-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}
             >
                 <!-- Header -->
                 <div className="flex items-start justify-between p-5 border-b border-gray-100 dark:border-midnight-800">
@@ -183,7 +217,7 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
                         ${campaign && html`
                             <p className="text-xs text-gray-500 dark:text-midnight-400 mt-0.5 font-medium truncate max-w-[260px]">${campaign.name}</p>
                         `}
-                        <p className="text-[11px] text-primary-600 dark:text-primary-400 font-bold mt-1">${total} total recipients</p>
+                        <p className="text-[11px] text-primary-600 dark:text-primary-400 font-bold mt-1">${total} recipients in this group</p>
                     </div>
                     <button
                         onClick=${onClose}
@@ -193,8 +227,22 @@ export const RecipientsDrawer = ({ campaign, onClose }) => {
                     </button>
                 </div>
 
-                <!-- Toolbar: Retry All + Search -->
+                <!-- Status groups, retry actions, and search -->
                 <div className="p-4 space-y-3 border-b border-gray-50 dark:border-midnight-800/50 flex-shrink-0">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                        ${[
+                            { key: 'all', label: 'All', value: stats.total ?? total, tone: 'text-gray-700 dark:text-gray-200' },
+                            { key: 'pending', label: 'Pending', value: stats.pending ?? 0, tone: 'text-amber-600 dark:text-amber-400' },
+                            { key: 'submitted', label: 'Submitted / Delivering', value: stats.submitted ?? 0, tone: 'text-blue-600 dark:text-blue-400' },
+                            { key: 'delivered', label: 'Delivered', value: stats.delivered ?? 0, tone: 'text-emerald-600 dark:text-emerald-400' },
+                            { key: 'failed', label: 'Failed', value: stats.failed ?? 0, tone: 'text-rose-600 dark:text-rose-400' },
+                        ].map(group => html`
+                            <button key=${group.key} type="button" onClick=${() => { setStatusFilter(group.key); setPage(0); setSelected(new Set()); }} className=${`rounded-xl border px-3 py-2 text-left transition-all ${statusFilter === group.key ? 'border-primary-500 bg-primary-50 dark:border-primary-500 dark:bg-primary-900/20' : 'border-gray-100 bg-gray-50 hover:border-gray-200 dark:border-midnight-800 dark:bg-midnight-900/60'}`}>
+                                <span className="block truncate text-[10px] font-black uppercase tracking-wide text-gray-400 dark:text-midnight-500">${group.label}</span>
+                                <span className=${`mt-0.5 block text-lg font-black ${group.tone}`}>${Number(group.value || 0).toLocaleString()}</span>
+                            </button>
+                        `)}
+                    </div>
                     ${failedRecipients.length > 0 && html`
                         <div className="flex items-center gap-2">
                             <!-- Select All Failed checkbox -->
