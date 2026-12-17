@@ -125,6 +125,14 @@
             width: 100%;
         }
 
+        html {
+            background-color: #f8fafc;
+        }
+
+        html.dark {
+            background-color: #020617;
+        }
+
         body {
             font-family: 'Inter', sans-serif;
             background-color: #f8fafc;
@@ -235,7 +243,24 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            /* Keep startup visually stable; the app theme applies behind it after boot. */
+            background: #f8fafc !important;
+            color: #0f172a;
             transition: all 0.5s ease;
+        }
+
+        html.dark #splash-screen {
+            background: #020617 !important;
+            color: #f8fafc;
+        }
+
+        html.dark #splash-screen .splash-logo {
+            filter: brightness(0) invert(1);
+        }
+
+        html.dark #splash-screen .splash-spinner {
+            border-color: rgba(59, 130, 246, 0.25);
+            border-top-color: #60a5fa;
         }
 
         /* Hide scrollbar utility */
@@ -358,11 +383,11 @@
 
 <body class="bg-gray-50 dark:bg-gray-900 dark:text-white transition-colors duration-300">
     <!-- Instant Splash Screen -->
-    <div id="splash-screen" class="bg-gray-50 dark:bg-gray-900">
+    <div id="splash-screen" class="bg-gray-50">
         <div class="text-center flex flex-col items-center justify-center fade-in">
             <img src="assets/coforme-wordmark.png" alt="COFORME Logo"
-                 class="splash-logo h-12 sm:h-14 mb-5 object-contain drop-shadow-md dark:brightness-0 dark:invert" />
-            <div class="w-8 h-8 border-[3px] border-primary-100 dark:border-primary-900/30 border-t-primary-600 dark:border-t-primary-500 rounded-full animate-spin shadow-sm"></div>
+                 class="splash-logo h-12 sm:h-14 mb-5 object-contain drop-shadow-md" />
+            <div class="splash-spinner w-8 h-8 border-[3px] border-blue-100 border-t-blue-600 rounded-full animate-spin shadow-sm"></div>
         </div>
     </div>
 
