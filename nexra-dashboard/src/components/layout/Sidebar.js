@@ -16,7 +16,10 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
         { id: 'pricing', label: 'Wallet & Credits', icon: 'credit-card' },
         { id: 'settings', label: 'Settings', icon: 'settings' },
         { id: 'review', label: 'Review Coforme', icon: 'star', isReview: true },
-        { id: 'report-issue', label: 'Report Issue', icon: 'alert-triangle', isReport: true }
+        { id: 'report-issue', label: 'Report Issue', icon: 'alert-triangle', isReport: true },
+        { id: 'sender-ids', label: 'Sender IDs', icon: 'pen-tool' },
+        { id: 'help', label: 'Help Center', icon: 'help-circle' },
+        { id: 'api-docs', label: 'API Docs', icon: 'code' }
     ];
 
     // Admin Reports link moved to dedicated admin.js dashboard
@@ -30,7 +33,8 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
                 </div>
             </div>
 
-            <nav className="flex-none p-4 space-y-1">
+            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+            <nav className="p-4 space-y-1">
                 ${navItems.map((item) => html`
                     <button
                         key=${item.id}
@@ -48,29 +52,6 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
                     </button>
                 `)}
             </nav>
-            
-            <div className="flex-none p-4 space-y-1 border-t border-gray-100 dark:border-midnight-800">
-                <button
-                    onClick=${() => onNavigate('sender-ids')}
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${currentPage === 'sender-ids' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400' : ''}"
-                >
-                    <${Icon} name="pen-tool" size=${20} />
-                    <span>Sender IDs</span>
-                </button>
-                <button
-                    onClick=${() => onNavigate('help')}
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${currentPage === 'help' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400' : ''}"
-                >
-                    <${Icon} name="help-circle" size=${20} />
-                    <span>Help Center</span>
-                </button>
-                <button
-                    onClick=${() => onNavigate('api-docs')}
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${currentPage === 'api-docs' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400' : ''}"
-                >
-                    <${Icon} name="code" size=${20} />
-                    <span>API Docs</span>
-                </button>
             </div>
         </aside>
     `;
