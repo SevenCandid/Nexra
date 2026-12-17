@@ -220,7 +220,7 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
 
                     <footer className="mt-8 pt-6 border-t border-gray-200 dark:border-midnight-800 flex justify-center pb-4">
                         <p className="text-sm text-gray-500 dark:text-midnight-400">
-                            Powered by <a href="https://vero7.netlify.app" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-600 dark:text-primary-500 hover:text-orange-500 dark:hover:text-orange-400 transition-colors">Vero 7</a>
+                            Powered by <a href="https://veroseven.netlify.app" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-600 dark:text-primary-500 hover:text-orange-500 dark:hover:text-orange-400 transition-colors">Vero 7</a>
                         </p>
                     </footer>
                 </main>
