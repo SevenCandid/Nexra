@@ -295,9 +295,9 @@ async def download_public_invoice(token: str, db: AsyncSession = Depends(get_db)
     styles = getSampleStyleSheet()
     logo_path = Path(__file__).resolve().parents[4] / "nexra-dashboard" / "assets" / "coforme full_dark.png"
     logo = Image(str(logo_path), width=48 * mm, height=16 * mm) if logo_path.exists() else Paragraph("<font color='#2453D4' size='22'><b>coforme</b></font>", styles["BodyText"])
-    header = Table([[logo, Paragraph("<font color='#64748B' size='10'>PAYMENT INVOICE</font><br/><font color='#111827' size='18'><b>Thank you for using COFORME.</b></font>", styles["BodyText"])]], colWidths=[62 * mm, 91 * mm])
-    header.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (1, 0), (1, 0), "RIGHT"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
-    story = [header, Spacer(1, 8 * mm), Paragraph("Your wallet top-up has been successfully recorded and is ready to support your next campaign.", styles["BodyText"]), Spacer(1, 8 * mm)]
+    header = Table([[logo]], colWidths=[153 * mm])
+    header.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "LEFT"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+    story = [header, Spacer(1, 8 * mm), Paragraph("<font color='#64748B' size='10'>PAYMENT INVOICE</font>", styles["BodyText"]), Spacer(1, 2 * mm), Paragraph("<font color='#111827' size='20'><b>Thank you for using COFORME.</b></font>", styles["BodyText"]), Spacer(1, 5 * mm), Paragraph("Your wallet top-up has been successfully recorded and is ready to support your next campaign.", styles["BodyText"]), Spacer(1, 8 * mm)]
     rows = [["Invoice number", invoice_number], ["Organization", organization.name or "COFORME client"], ["Date and time", ledger.created_at.strftime("%d %b %Y, %H:%M UTC")], ["Status", "PAID"], ["Payment reference", ledger.reference_id or "—"], ["Amount", f"GHS {float(ledger.amount):,.2f}"]]
     table = Table(rows, colWidths=[48 * mm, 105 * mm], repeatRows=0)
     table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), .4, colors.HexColor("#dbe3f0")), ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f3f6fb")), ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#475569")), ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"), ("PADDING", (0, 0), (-1, -1), 10)]))
