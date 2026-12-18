@@ -542,10 +542,10 @@ export const PricingPage = () => {
                                         <td className="px-3 py-3 text-right text-amber-600">${item.messages_charged_to_wallet}</td>
                                         <td className="px-3 py-3 text-right text-emerald-600">${item.successful_deliveries}</td>
                                         <td className="px-3 py-3 text-right text-rose-600">${item.failed_deliveries}</td>
-                                        <td className="px-3 py-3 text-right">GH₵ ${Number(item.credits_consumed).toFixed(2)}</td>
-                                        <td className="px-3 py-3 text-right">GH₵ ${Number(item.wallet_amount_consumed).toFixed(2)}</td>
-                                        <td className="px-3 py-3 text-right text-sky-600">GH₵ ${Number(item.credits_reversed).toFixed(2)}</td>
-                                        <td className="px-3 py-3 text-right text-sky-600">GH₵ ${Number(item.wallet_amount_reversed).toFixed(2)}</td>
+                                        <td className="px-3 py-3 text-right">GH₵ ${Number(item.credits_consumed || 0).toFixed(4)}</td>
+                                        <td className="px-3 py-3 text-right">GH₵ ${Number(item.wallet_amount_consumed || 0).toFixed(4)}</td>
+                                        <td className="px-3 py-3 text-right text-sky-600">GH₵ ${Number(item.credits_reversed || 0).toFixed(4)}</td>
+                                        <td className="px-3 py-3 text-right text-sky-600">GH₵ ${Number(item.wallet_amount_reversed || 0).toFixed(4)}</td>
                                     </tr>
                                 `)}
                             </tbody>
