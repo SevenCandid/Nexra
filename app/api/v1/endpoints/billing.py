@@ -293,15 +293,17 @@ async def download_public_invoice(token: str, db: AsyncSession = Depends(get_db)
     output = io.BytesIO()
     doc = SimpleDocTemplate(output, pagesize=A4, rightMargin=24 * mm, leftMargin=24 * mm, topMargin=24 * mm, bottomMargin=24 * mm)
     styles = getSampleStyleSheet()
-    story = []
-    logo_path = Path(__file__).resolve().parents[3] / "nexra-dashboard" / "assets" / "coforme full_dark.png"
-    if logo_path.exists():
-        story.append(Image(str(logo_path), width=48 * mm, height=16 * mm))
-    story.extend([Spacer(1, 5 * mm), Paragraph("<b>Payment invoice</b>", styles["Heading2"]), Spacer(1, 5 * mm), Paragraph("Thank you for using COFORME. Your wallet top-up has been successfully recorded and is ready to support your next campaign.", styles["BodyText"]), Spacer(1, 8 * mm)])
-    rows = [["Invoice number", invoice_number], ["Organization", organization.name or "COFORME client"], ["Date and time", ledger.created_at.strftime("%d %b %Y, %H:%M UTC")], ["Status", "PAID"], ["Payment reference", ledger.reference_id or "—"], ["Amount", f"GH₵ {float(ledger.amount):,.2f}"]]
-    table = Table(rows, colWidths=[48 * mm, 105 * mm])
+    logo_path = Path(__file__).resolve().parents[4] / "nexra-dashboard" / "assets" / "coforme full_dark.png"
+    logo = Image(str(logo_path), width=48 * mm, height=16 * mm) if logo_path.exists() else Paragraph("<font color='#2453D4' size='22'><b>coforme</b></font>", styles["BodyText"])
+    header = Table([[logo, Paragraph("<font color='#64748B' size='10'>PAYMENT INVOICE</font><br/><font color='#111827' size='18'><b>Thank you for using COFORME.</b></font>", styles["BodyText"])]], colWidths=[62 * mm, 91 * mm])
+    header.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (1, 0), (1, 0), "RIGHT"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+    story = [header, Spacer(1, 8 * mm), Paragraph("Your wallet top-up has been successfully recorded and is ready to support your next campaign.", styles["BodyText"]), Spacer(1, 8 * mm)]
+    rows = [["Invoice number", invoice_number], ["Organization", organization.name or "COFORME client"], ["Date and time", ledger.created_at.strftime("%d %b %Y, %H:%M UTC")], ["Status", "PAID"], ["Payment reference", ledger.reference_id or "—"], ["Amount", f"GHS {float(ledger.amount):,.2f}"]]
+    table = Table(rows, colWidths=[48 * mm, 105 * mm], repeatRows=0)
     table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), .4, colors.HexColor("#dbe3f0")), ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f3f6fb")), ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#475569")), ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"), ("PADDING", (0, 0), (-1, -1), 10)]))
-    story.append(table); story.append(Spacer(1, 10 * mm)); story.append(Paragraph("We appreciate you choosing COFORME.", styles["BodyText"])); story.append(Spacer(1, 12 * mm)); story.append(Paragraph("<font color='#2453D4'><b>Authorized by COFORME</b></font>    <font color='#64748B'>Powered by VeroSeven</font>", styles["BodyText"]))
+    footer = Table([[Paragraph("<font color='#2453D4'><b>Authorized by COFORME</b></font>", styles["BodyText"]), Paragraph("<font color='#64748B'>Powered by VeroSeven</font>", styles["BodyText"])]], colWidths=[76 * mm, 77 * mm])
+    footer.setStyle(TableStyle([("ALIGN", (0, 0), (0, 0), "LEFT"), ("ALIGN", (1, 0), (1, 0), "RIGHT"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LINEABOVE", (0, 0), (-1, -1), .5, colors.HexColor("#dbe3f0")), ("TOPPADDING", (0, 0), (-1, -1), 10), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+    story.append(table); story.append(Spacer(1, 9 * mm)); story.append(Paragraph("We appreciate you choosing COFORME.", styles["BodyText"])); story.append(Spacer(1, 12 * mm)); story.append(footer)
     doc.build(story); output.seek(0)
     return StreamingResponse(output, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{invoice_number}.pdf"', "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
 
