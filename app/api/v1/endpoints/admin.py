@@ -16,6 +16,17 @@ from typing import List, Optional
 from pydantic import BaseModel
 from app.services.billing_service import billing_service
 
+class ProviderCreditPurchase(BaseModel):
+    credits: int
+    amount: Optional[float] = None
+    purchase_date: Optional[datetime] = None
+    notes: Optional[str] = None
+    threshold: Optional[int] = None
+
+class ProviderCreditReconciliation(BaseModel):
+    balance: int
+    reason: str
+
 router = APIRouter()
 
 @router.get("/provider-credits")
@@ -67,17 +78,6 @@ async def reconcile_provider_credits(
 
 class SeasonalSettingUpdate(BaseModel):
     enabled: bool
-
-class ProviderCreditPurchase(BaseModel):
-    credits: int
-    amount: Optional[float] = None
-    purchase_date: Optional[datetime] = None
-    notes: Optional[str] = None
-    threshold: Optional[int] = None
-
-class ProviderCreditReconciliation(BaseModel):
-    balance: int
-    reason: str
 
 PRIORITY_ORDER = {
     "critical": 4,
