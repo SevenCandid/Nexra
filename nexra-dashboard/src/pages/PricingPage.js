@@ -1,5 +1,5 @@
 import { html, useState, useEffect } from '../utils/htm.js';
-import apiClient from '../api/client.js';
+import apiClient, { API_BASE_URL } from '../api/client.js';
 import { useAuth } from '../contexts/AuthContext.js';
 import { useToast } from '../contexts/ToastContext.js';
 import { Button } from '../components/ui/Button.js';
@@ -483,6 +483,9 @@ export const PricingPage = () => {
                                         </div>
                                         <div className=${`text-sm font-bold ${entry.type === 'debit' ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-emerald-400'}`}>
                                             ${entry.type === 'debit' ? '-' : '+'}${entry.amount.toFixed(2)}
+                                            ${entry.category === 'topup' && entry.extra_data?.invoice_token ? html`
+                                                <a href=${`${API_BASE_URL}/billing/invoices/public/${entry.extra_data.invoice_token}`} target="_blank" rel="noreferrer" className="ml-3 text-[11px] font-semibold text-primary-600 hover:text-primary-700">View invoice</a>
+                                            ` : null}
                                         </div>
                                     </div>
                                 `)}

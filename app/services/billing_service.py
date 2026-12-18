@@ -1,4 +1,5 @@
 import logging
+import secrets
 from decimal import Decimal
 from datetime import datetime, timedelta
 from typing import Optional, Tuple, List, Dict
@@ -1010,11 +1011,14 @@ class BillingService:
                 balance_after=wallet.balance,
                 extra_data={
                     "payment_reference": payment_reference,
-                    "amount": str(amount)
+                    "amount": str(amount),
+                    "invoice_token": secrets.token_urlsafe(24),
                 },
                 created_by=user_id
             )
             db.add(ledger)
+            await db.flush()
+            ledger.extra_data["invoice_number"] = f"CF-{datetime.utcnow().strftime('%Y%m%d')}-{ledger.id:06d}"
             
             await db.commit()
             logger.info(f"Added {amount} PAYG credits to org {organization_id}")

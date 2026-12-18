@@ -6,8 +6,10 @@ import re
 import httpx
 import csv
 import io
+import secrets
+from html import escape
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -28,6 +30,9 @@ import logging
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+def _invoice_url(token: str) -> str:
+    return f"/api/v1/billing/invoices/public/{token}"
 PLAN_ALIASES = {
     "custom": "payg",
     "enterprise": "pro"
@@ -229,12 +234,70 @@ async def get_ledger(
 
     result = await db.execute(query)
     ledger = result.scalars().all()
+    # Older top-up rows predate public invoices. Give them a token when they are
+    # first viewed so the complete client history can be invoiced as well.
+    changed = False
+    for entry in ledger:
+        if entry.category == "topup":
+            details = dict(entry.extra_data or {})
+            if not details.get("invoice_token"):
+                details["invoice_token"] = secrets.token_urlsafe(24)
+                details["invoice_number"] = f"CF-{entry.created_at.strftime('%Y%m%d')}-{entry.id:06d}"
+                entry.extra_data = details
+                changed = True
+    if changed:
+        await db.commit()
     return {
         "items": ledger,
         "total": total,
         "limit": limit,
         "skip": skip,
     }
+
+@router.get("/invoices/public/{token}", response_class=HTMLResponse, include_in_schema=False)
+async def view_public_invoice(token: str, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(BillingLedger, Organization)
+        .join(Organization, BillingLedger.organization_id == Organization.id)
+        .where(BillingLedger.category == "topup", BillingLedger.extra_data["invoice_token"].as_string() == token)
+    )
+    row = result.first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    ledger, organization = row
+    details = ledger.extra_data or {}
+    invoice_number = details.get("invoice_number") or f"CF-{ledger.id:06d}"
+    pdf_url = f"{_invoice_url(token)}/pdf"
+    return HTMLResponse(f"""<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invoice {escape(invoice_number)} | COFORME</title><style>body{{margin:0;background:#f3f6fb;color:#111827;font:16px Arial,sans-serif}}main{{max-width:720px;margin:40px auto;padding:20px}}.card{{background:#fff;border-radius:22px;padding:38px;box-shadow:0 12px 40px #102a3818}}.brand{{color:#2453d4;font-size:30px;font-weight:800}}.muted{{color:#64748b}}.row{{display:flex;justify-content:space-between;border-bottom:1px solid #e5e7eb;padding:15px 0}}.total{{font-size:30px;font-weight:800;color:#2453d4}}a{{display:inline-block;background:#2453d4;color:#fff;padding:13px 20px;border-radius:12px;text-decoration:none;font-weight:700;margin-top:22px}}</style></head><body><main><section class="card"><div class="brand">coforme</div><p class="muted">Payment invoice</p><h1>Thank you for your top-up.</h1><p class="muted">Your wallet credit has been successfully recorded on COFORME.</p><div class="row"><span>Invoice number</span><strong>{escape(invoice_number)}</strong></div><div class="row"><span>Organization</span><strong>{escape(organization.name or 'COFORME client')}</strong></div><div class="row"><span>Date and time</span><strong>{escape(ledger.created_at.strftime('%d %b %Y, %H:%M UTC'))}</strong></div><div class="row"><span>Status</span><strong style="color:#059669">PAID</strong></div><div class="row"><span>Payment reference</span><strong>{escape(ledger.reference_id or '—')}</strong></div><p class="total">GH₵ {float(ledger.amount):,.2f}</p><a href="{pdf_url}">Download PDF invoice</a></section></main></body></html>""")
+
+@router.get("/invoices/public/{token}/pdf", include_in_schema=False)
+async def download_public_invoice(token: str, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(BillingLedger, Organization)
+        .join(Organization, BillingLedger.organization_id == Organization.id)
+        .where(BillingLedger.category == "topup", BillingLedger.extra_data["invoice_token"].as_string() == token)
+    )
+    row = result.first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    ledger, organization = row
+    details = ledger.extra_data or {}
+    invoice_number = details.get("invoice_number") or f"CF-{ledger.id:06d}"
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    output = io.BytesIO()
+    doc = SimpleDocTemplate(output, pagesize=A4, rightMargin=24 * mm, leftMargin=24 * mm, topMargin=24 * mm, bottomMargin=24 * mm)
+    styles = getSampleStyleSheet()
+    story = [Paragraph("<font color='#2453D4'><b>coforme</b></font>", styles["Title"]), Spacer(1, 8 * mm), Paragraph("<b>Payment invoice</b>", styles["Heading2"]), Spacer(1, 5 * mm), Paragraph("Thank you for topping up your COFORME wallet. Your payment has been successfully recorded.", styles["BodyText"]), Spacer(1, 8 * mm)]
+    rows = [["Invoice number", invoice_number], ["Organization", organization.name or "COFORME client"], ["Date and time", ledger.created_at.strftime("%d %b %Y, %H:%M UTC")], ["Status", "PAID"], ["Payment reference", ledger.reference_id or "—"], ["Amount", f"GH₵ {float(ledger.amount):,.2f}"]]
+    table = Table(rows, colWidths=[48 * mm, 105 * mm])
+    table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), .4, colors.HexColor("#dbe3f0")), ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f3f6fb")), ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#475569")), ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"), ("PADDING", (0, 0), (-1, -1), 10)]))
+    story.append(table); story.append(Spacer(1, 10 * mm)); story.append(Paragraph("We appreciate your business.", styles["BodyText"]))
+    doc.build(story); output.seek(0)
+    return StreamingResponse(output, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{invoice_number}.pdf"'})
 
 @router.post("/topup")
 async def topup_wallet(
