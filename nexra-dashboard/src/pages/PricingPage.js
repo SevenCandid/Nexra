@@ -128,7 +128,7 @@ export const PricingPage = () => {
     const [ledger, setLedger] = useState([]);
     const [ledgerTotal, setLedgerTotal] = useState(0);
     const [ledgerPage, setLedgerPage] = useState(0);
-    const [ledgerFilter, setLedgerFilter] = useState('all');
+    const [ledgerFilter, setLedgerFilter] = useState('topup');
     const [ledgerStartDate, setLedgerStartDate] = useState('');
     const [ledgerEndDate, setLedgerEndDate] = useState('');
     const [campaignActivity, setCampaignActivity] = useState([]);
