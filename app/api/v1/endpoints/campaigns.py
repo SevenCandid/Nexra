@@ -35,7 +35,8 @@ async def duplicate_campaign(campaign_id: int, db: AsyncSession = Depends(get_db
     source = result.scalar_one_or_none()
     if not source:
         raise HTTPException(status_code=404, detail="Campaign not found")
-    copy = Campaign(name=f"{source.name} (Copy)", sender=source.sender, template=source.template, status=CampaignStatus.DRAFT.value, scheduled_at=None, total_recipients=0, user_id=current_user.id, organization_id=current_user.organization_id, contact_ids=source.contact_ids, group_ids=source.group_ids, meta_data={**(source.meta_data or {}), "duplicated_from": source.id})
+    resolved_contact_ids = list(source.contact_ids or [])
+    copy = Campaign(name=f"{source.name} (Copy)", sender=source.sender, template=source.template, status=CampaignStatus.DRAFT.value, scheduled_at=None, total_recipients=len(resolved_contact_ids), user_id=current_user.id, organization_id=current_user.organization_id, contact_ids=resolved_contact_ids, group_ids=source.group_ids, meta_data={**(source.meta_data or {}), "duplicated_from": source.id})
     db.add(copy)
     await db.commit(); await db.refresh(copy)
     return copy
