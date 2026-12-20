@@ -26,7 +26,9 @@ async def get_public_settings(db: AsyncSession = Depends(get_db)):
     )
     setting = result.scalar_one_or_none()
     enabled = True if setting is None else bool((setting.value or {}).get("enabled", True))
-    return {"seasonal_experience": enabled}
+    maintenance = await db.execute(select(PlatformSetting).where(PlatformSetting.key == "maintenance_mode"))
+    maintenance_setting = maintenance.scalar_one_or_none()
+    return {"seasonal_experience": enabled, "maintenance_mode": False if maintenance_setting is None else bool((maintenance_setting.value or {}).get("enabled", False))}
 
 
 @router.post("/events", status_code=status.HTTP_202_ACCEPTED)

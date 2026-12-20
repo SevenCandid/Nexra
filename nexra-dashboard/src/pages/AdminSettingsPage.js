@@ -13,6 +13,7 @@ export const AdminSettingsPage = () => {
     const { user, logout } = useAuth();
     const { showToast } = useToast();
     const [seasonalEnabled, setSeasonalEnabled] = useState(true);
+    const [maintenanceEnabled, setMaintenanceEnabled] = useState(false);
     const [eventSummary, setEventSummary] = useState({ counts: {}, total: 0, window_days: 30 });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -23,6 +24,7 @@ export const AdminSettingsPage = () => {
             apiClient.get('/admin/landing-events/summary'),
         ]).then(([settings, events]) => {
             setSeasonalEnabled(settings.data?.seasonal_experience !== false);
+            setMaintenanceEnabled(settings.data?.maintenance_mode === true);
             setEventSummary(events.data || { counts: {}, total: 0, window_days: 30 });
         }).catch((error) => {
             showToast(error.response?.data?.detail || 'Failed to load admin settings', 'error');
@@ -41,6 +43,17 @@ export const AdminSettingsPage = () => {
         } finally {
             setSaving(false);
         }
+    };
+
+    const toggleMaintenance = async () => {
+        const nextValue = !maintenanceEnabled;
+        setSaving(true);
+        try {
+            await apiClient.put('/admin/settings/maintenance', { enabled: nextValue });
+            setMaintenanceEnabled(nextValue);
+            showToast(`Maintenance mode ${nextValue ? 'enabled' : 'disabled'}`, 'success');
+        } catch (error) { showToast(error.response?.data?.detail || 'Failed to update maintenance mode', 'error'); }
+        finally { setSaving(false); }
     };
 
     if (loading) {
@@ -70,6 +83,13 @@ export const AdminSettingsPage = () => {
                     >
                         <span className=${`inline-block h-6 w-6 transform rounded-full bg-white shadow transition-transform ${seasonalEnabled ? 'translate-x-7' : 'translate-x-1'}`}></span>
                     </button>
+                </div>
+            </${Card}>
+
+            <${Card} className="p-5 sm:p-6">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div><h2 className="text-lg font-bold text-gray-900 dark:text-white">Maintenance mode</h2><p className="mt-1 max-w-xl text-sm text-gray-500 dark:text-gray-400">Show a controlled maintenance notice to client accounts while updates are in progress. Superadmins can still access the platform.</p></div>
+                    <button type="button" disabled=${saving} onClick=${toggleMaintenance} className=${`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors ${maintenanceEnabled ? 'bg-amber-500' : 'bg-gray-300 dark:bg-midnight-700'}`} aria-pressed=${maintenanceEnabled}><span className=${`inline-block h-6 w-6 transform rounded-full bg-white shadow transition-transform ${maintenanceEnabled ? 'translate-x-7' : 'translate-x-1'}`}></span></button>
                 </div>
             </${Card}>
 

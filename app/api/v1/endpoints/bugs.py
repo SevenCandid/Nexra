@@ -52,6 +52,15 @@ async def list_bug_reports(
     bugs = result.scalars().all()
     return bugs
 
+@router.get("/mine", response_model=List[BugReportOut])
+async def list_my_tickets(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_user),
+):
+    """Return the signed-in client's complete support history."""
+    result = await db.execute(select(BugReport).where(BugReport.user_id == current_user.id).order_by(desc(BugReport.created_at)))
+    return result.scalars().all()
+
 @router.patch("/{bug_id}", response_model=BugReportOut)
 async def update_bug_report(
     bug_id: int,

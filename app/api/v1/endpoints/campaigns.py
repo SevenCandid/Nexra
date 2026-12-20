@@ -29,6 +29,17 @@ async def campaign_activity(
     """Return campaign delivery and billing summaries for the current organization."""
     return await get_campaign_activity(db, current_user.organization_id, limit=min(limit, 100), skip=max(skip, 0))
 
+@router.post("/{campaign_id}/duplicate", response_model=CampaignResponse)
+async def duplicate_campaign(campaign_id: int, db: AsyncSession = Depends(get_db), current_user: User = Depends(deps.get_current_active_user)):
+    result = await db.execute(select(Campaign).where(Campaign.id == campaign_id, Campaign.organization_id == current_user.organization_id))
+    source = result.scalar_one_or_none()
+    if not source:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    copy = Campaign(name=f"{source.name} (Copy)", sender=source.sender, template=source.template, status=CampaignStatus.DRAFT.value, scheduled_at=None, total_recipients=0, user_id=current_user.id, organization_id=current_user.organization_id, contact_ids=source.contact_ids, group_ids=source.group_ids, meta_data={**(source.meta_data or {}), "duplicated_from": source.id})
+    db.add(copy)
+    await db.commit(); await db.refresh(copy)
+    return copy
+
 @router.get("", response_model=CampaignListResponse)
 async def get_campaigns(
     status: Optional[str] = None,

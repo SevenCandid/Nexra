@@ -15,6 +15,7 @@ export const DashboardPage = () => {
     const [campaigns, setCampaigns] = useState([]);
     const [dismissedFailureCount, setDismissedFailureCount] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [milestone, setMilestone] = useState(null);
     const [dateRange, setDateRange] = useState('7d'); // 24h, 7d, 30d, all, custom
     const [customStartDate, setCustomStartDate] = useState(() => {
         const d = new Date();
@@ -29,6 +30,7 @@ export const DashboardPage = () => {
     const chartsInitialized = useRef({ activity: null, success: null });
 
     useEffect(() => {
+        apiClient.get('/billing/usage-milestones').then((res) => setMilestone(res.data)).catch(() => {});
         const fetchData = async () => {
             setLoading(true);
             try {
@@ -244,6 +246,12 @@ export const DashboardPage = () => {
             `}
 
             <${HolidayHero} />
+            ${milestone && milestone.next_milestone > 0 && html`
+                <${Card} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-primary-100 dark:border-primary-900/30 bg-primary-50/60 dark:bg-primary-900/10">
+                    <div><p className="text-xs font-black uppercase tracking-widest text-primary-600 dark:text-primary-400">Usage milestone</p><p className="mt-1 text-sm font-bold text-gray-900 dark:text-white">${milestone.messages_sent.toLocaleString()} messages sent</p><p className="text-xs text-gray-500 dark:text-midnight-400">Next milestone: ${milestone.next_milestone.toLocaleString()} messages</p></div>
+                    ${milestone.suggest_upgrade && html`<button onClick=${() => window.location.hash = '#/pricing'} className="rounded-xl bg-primary-600 px-4 py-2 text-xs font-bold text-white">View upgrade options</button>`}
+                </${Card}>
+            `}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
                 <div className="lg:col-span-2 flex flex-col gap-4">

@@ -255,6 +255,17 @@ async def get_ledger(
         "skip": skip,
     }
 
+@router.get("/usage-milestones")
+async def get_usage_milestones(db: AsyncSession = Depends(get_db), current_user: User = Depends(deps.get_current_active_user)):
+    """Return lightweight usage milestones and an upgrade suggestion for the client dashboard."""
+    from app.db.models import SMSMessage
+    sent_result = await db.execute(select(func.count(SMSMessage.id)).where(SMSMessage.organization_id == current_user.organization_id))
+    sent = int(sent_result.scalar() or 0)
+    milestones = [100, 500, 1000, 2500, 5000, 10000]
+    reached = max([m for m in milestones if sent >= m], default=0)
+    next_milestone = next((m for m in milestones if sent < m), milestones[-1])
+    return {"messages_sent": sent, "milestone": reached, "next_milestone": next_milestone, "progress": min(100, round((sent / next_milestone) * 100)) if next_milestone else 100, "suggest_upgrade": sent >= 500 and current_user.organization_id is not None}
+
 @router.get("/invoices/public/{token}", response_class=HTMLResponse, include_in_schema=False)
 async def view_public_invoice(token: str, db: AsyncSession = Depends(get_db)):
     result = await db.execute(

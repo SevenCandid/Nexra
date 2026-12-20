@@ -1,4 +1,5 @@
-import { html, useState } from '../utils/htm.js';
+import { html, useState, useEffect } from '../utils/htm.js';
+import apiClient from '../api/client.js';
 import { Card } from '../components/ui/Card.js';
 import { Icon } from '../components/ui/Icon.js';
 
@@ -166,6 +167,8 @@ const FAQItem = ({ q, a }) => {
 
 export const HelpPage = () => {
     const [activeCategory, setActiveCategory] = useState('all');
+    const [tickets, setTickets] = useState([]);
+    useEffect(() => { apiClient.get('/bugs/mine').then((res) => setTickets(res.data || [])).catch(() => {}); }, []);
 
     const visibleCategories = activeCategory === 'all'
         ? faqData
@@ -339,6 +342,11 @@ export const HelpPage = () => {
                     })}
                 </div>
             </div>
+
+            <${Card} className="p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-3 mb-4"><div><h2 className="text-lg font-black text-gray-900 dark:text-white">My support tickets</h2><p className="text-sm text-gray-500 dark:text-midnight-400 mt-1">Track issues you have submitted and their current status.</p></div><${Icon} name="life-buoy" size=${20} className="text-primary-600" /></div>
+                ${tickets.length === 0 ? html`<p className="text-sm text-gray-500 dark:text-midnight-400">No support tickets yet. Use Report Issue to contact the team.</p>` : html`<div className="space-y-2">${tickets.slice(0, 8).map(ticket => html`<div key=${ticket.id} className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 dark:border-midnight-800 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-gray-900 dark:text-white">${ticket.subject}</p><p className="text-xs text-gray-400">${new Date(ticket.created_at).toLocaleString()}</p></div><span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-black uppercase text-gray-600 dark:bg-midnight-800 dark:text-midnight-300">${ticket.status}</span></div>`)}</div>`}
+            </${Card}>
 
             <!-- Contact CTA -->
             <${Card} className="p-6 bg-gray-50 dark:bg-midnight-950 border-gray-100 dark:border-midnight-800 flex flex-col sm:flex-row items-center justify-between gap-4">

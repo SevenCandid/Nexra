@@ -11,7 +11,7 @@ export const TemplateSelector = ({ onSelect }) => {
         setLoading(true);
         try {
             const res = await apiClient.get('/templates');
-            setTemplates(res.data);
+            setTemplates(Array.isArray(res.data) ? res.data : (res.data?.items || []));
         } catch (error) {
             console.error('Failed to fetch templates:', error);
         } finally {

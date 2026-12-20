@@ -113,7 +113,27 @@ async def get_admin_settings(
     )
     setting = result.scalar_one_or_none()
     enabled = True if setting is None else bool((setting.value or {}).get("enabled", True))
-    return {"seasonal_experience": enabled}
+    maintenance = await db.execute(select(PlatformSetting).where(PlatformSetting.key == "maintenance_mode"))
+    maintenance_setting = maintenance.scalar_one_or_none()
+    maintenance_enabled = False if maintenance_setting is None else bool((maintenance_setting.value or {}).get("enabled", False))
+    return {"seasonal_experience": enabled, "maintenance_mode": maintenance_enabled}
+
+@router.put("/settings/maintenance")
+async def update_maintenance_setting(
+    payload: SeasonalSettingUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_active_superadmin),
+):
+    result = await db.execute(select(PlatformSetting).where(PlatformSetting.key == "maintenance_mode"))
+    setting = result.scalar_one_or_none()
+    if setting is None:
+        setting = PlatformSetting(key="maintenance_mode", value={})
+        db.add(setting)
+    setting.value = {"enabled": payload.enabled}
+    setting.updated_by = current_user.id
+    setting.updated_at = datetime.utcnow()
+    await db.commit()
+    return {"maintenance_mode": payload.enabled}
 
 
 @router.put("/settings/seasonal")

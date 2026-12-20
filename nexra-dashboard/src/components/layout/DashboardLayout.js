@@ -25,6 +25,7 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     const [headerOverride, setHeaderOverride] = useState(null);
     const [isNavVisible, setIsNavVisible] = useState(true);
     const [lastScrollY, setLastScrollY] = useState(0);
+    const [maintenanceMode, setMaintenanceMode] = useState(false);
 
     const handleScroll = (e) => {
         const currentScrollY = e.target.scrollTop;
@@ -48,6 +49,7 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     };
 
     useEffect(() => {
+        apiClient.get('/public/settings').then((res) => setMaintenanceMode(res.data?.maintenance_mode === true)).catch(() => {});
         const handleOverride = (e) => setHeaderOverride(e.detail);
         window.addEventListener('nexra:header-override', handleOverride);
         return () => window.removeEventListener('nexra:header-override', handleOverride);
@@ -163,8 +165,11 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     const subtitle = headerOverride?.subtitle !== undefined ? headerOverride.subtitle : baseInfo.subtitle;
     const onBack = headerOverride?.onBack;
 
+    const isAdmin = user?.role === 'superadmin' || user?.role === 'staff';
+
     return html`
         <div className="flex flex-col h-[100dvh] overflow-hidden bg-[#f8fafc] dark:bg-midnight-950 transition-colors">
+            ${maintenanceMode && !isAdmin && html`<div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 p-6"><div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-2xl dark:bg-midnight-900"><div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300"><${Icon} name="tool" size=${28} /></div><h1 className="text-2xl font-black text-gray-900 dark:text-white">We will be right back</h1><p className="mt-3 text-sm leading-6 text-gray-500 dark:text-midnight-400">COFORME is undergoing a short platform update. Your account and data are safe. Please check back shortly.</p></div></div>`}
             <${SeasonalExperience} />
             <${BrandAnnouncement} />
             <${AnnouncementBanner} />

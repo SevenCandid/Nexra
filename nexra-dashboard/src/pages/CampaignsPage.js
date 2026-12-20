@@ -49,6 +49,11 @@ export const CampaignsPage = () => {
         }
     };
 
+    const handleDuplicate = async (campaignId) => {
+        try { await apiClient.post(`/campaigns/${campaignId}/duplicate`); showToast('Campaign duplicated as a draft', 'success'); fetchCampaigns(); }
+        catch (error) { showToast(error.response?.data?.detail || 'Could not duplicate campaign', 'error'); }
+    };
+
     const handleBroadcast = (campaign) => {
         setCheckoutCampaign(campaign);
     };
@@ -176,6 +181,7 @@ export const CampaignsPage = () => {
                                             <${Icon} name="refresh-cw" size=${14} />
                                         </button>
                                     `}
+                                    <button onClick=${() => handleDuplicate(campaign.id)} className="text-slate-500 hover:text-primary-600" title="Duplicate campaign"><${Icon} name="copy" size=${14} /></button>
                                     <button 
                                         onClick=${() => setConfirmDelete({ open: true, id: campaign.id })} 
                                         className="text-red-600 hover:text-red-700" 

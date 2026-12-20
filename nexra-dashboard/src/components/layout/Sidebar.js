@@ -15,6 +15,7 @@ export const Sidebar = ({ currentPage, onNavigate, onReportIssue }) => {
         { id: 'messages', label: 'Messages', icon: 'message-square' },
         { id: 'pricing', label: 'Wallet & Credits', icon: 'credit-card' },
         { id: 'settings', label: 'Settings', icon: 'settings' },
+        { id: 'templates', label: 'Message Templates', icon: 'layout' },
         { id: 'review', label: 'Review Coforme', icon: 'star', isReview: true },
         { id: 'report-issue', label: 'Report Issue', icon: 'alert-triangle', isReport: true },
         { id: 'sender-ids', label: 'Sender IDs', icon: 'pen-tool' },
