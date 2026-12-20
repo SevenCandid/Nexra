@@ -26,6 +26,7 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     const [isNavVisible, setIsNavVisible] = useState(true);
     const [lastScrollY, setLastScrollY] = useState(0);
     const [maintenanceMode, setMaintenanceMode] = useState(false);
+    const [maintenancePointer, setMaintenancePointer] = useState({ x: -100, y: -100, active: false });
 
     const handleScroll = (e) => {
         const currentScrollY = e.target.scrollTop;
@@ -50,9 +51,22 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
 
     useEffect(() => {
         apiClient.get('/public/settings').then((res) => setMaintenanceMode(res.data?.maintenance_mode === true)).catch(() => {});
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (reducedMotion) return undefined;
+        const movePointer = (event) => setMaintenancePointer({ x: event.clientX, y: event.clientY, active: true });
+        const moveTouch = (event) => {
+            const touch = event.touches?.[0];
+            if (touch) setMaintenancePointer({ x: touch.clientX, y: touch.clientY, active: true });
+        };
+        window.addEventListener('pointermove', movePointer, { passive: true });
+        window.addEventListener('touchmove', moveTouch, { passive: true });
         const handleOverride = (e) => setHeaderOverride(e.detail);
         window.addEventListener('nexra:header-override', handleOverride);
-        return () => window.removeEventListener('nexra:header-override', handleOverride);
+        return () => {
+            window.removeEventListener('pointermove', movePointer);
+            window.removeEventListener('touchmove', moveTouch);
+            window.removeEventListener('nexra:header-override', handleOverride);
+        };
     }, []);
 
     useEffect(() => {
@@ -169,6 +183,7 @@ export const DashboardLayout = ({ children, currentPage, onNavigate }) => {
 
     return html`
         <div className="flex flex-col h-[100dvh] overflow-hidden bg-[#f8fafc] dark:bg-midnight-950 transition-colors">
+            ${maintenanceMode && !isAdmin && html`<div className="pointer-events-none fixed z-[110] transition-opacity duration-300" style=${`left:${maintenancePointer.x}px;top:${maintenancePointer.y}px;opacity:${maintenancePointer.active ? 1 : 0}`}><div className="-ml-7 -mt-7 h-14 w-14 rounded-full border border-[#8db1ff]/40 bg-[#2453d4]/10 shadow-[0_0_35px_12px_rgba(37,83,212,.18)]"></div><span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#ffc129] shadow-[0_0_16px_5px_rgba(255,193,41,.6)]"></span><span className="absolute -bottom-1 -left-1 h-1.5 w-1.5 rounded-full bg-[#5eead4]"></span></div>`}
             ${maintenanceMode && !isAdmin && html`<div className="fixed inset-0 z-[100] min-h-[100dvh] overflow-hidden bg-[#071323] text-white"><div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_15%,rgba(37,83,212,.34),transparent_32%),radial-gradient(circle_at_82%_78%,rgba(255,193,41,.16),transparent_28%)]"></div><div className="absolute left-[8%] top-[18%] h-2 w-2 rounded-full bg-[#ffc129] shadow-[0_0_22px_8px_rgba(255,193,41,.25)] animate-pulse"></div><div className="absolute right-[15%] top-[28%] h-1.5 w-1.5 rounded-full bg-[#5eead4] shadow-[0_0_18px_6px_rgba(94,234,212,.22)] animate-ping"></div><div className="absolute bottom-[20%] left-[20%] h-1.5 w-1.5 rounded-full bg-[#8db1ff] animate-pulse"></div><div className="relative flex min-h-[100dvh] items-center justify-center px-6 py-12"><div className="w-full max-w-2xl text-center"><div className="mb-10 flex justify-center"><div className="relative flex h-28 w-28 items-center justify-center rounded-[2rem] border border-white/15 bg-white/10 shadow-[0_20px_80px_rgba(37,83,212,.35)] backdrop-blur-xl"><img src="assets/coforme%20icon.png" alt="COFORME" className="h-20 w-20 rounded-2xl object-contain" /><span className="absolute -inset-3 rounded-[2.4rem] border border-[#8db1ff]/30 animate-[spin_8s_linear_infinite]"></span><span className="absolute -inset-7 rounded-[3rem] border border-dashed border-[#ffc129]/25 animate-[spin_14s_linear_infinite_reverse]"></span></div></div><p className="mb-4 text-xs font-black uppercase tracking-[.35em] text-[#ffc129]">A quick upgrade in progress</p><h1 className="text-4xl font-black tracking-tight sm:text-6xl">We’ll be right back.</h1><p className="mx-auto mt-5 max-w-lg text-base leading-7 text-blue-100/75 sm:text-lg">COFORME is getting a little better behind the scenes. Your account, messages, contacts, and wallet are safe while we make these improvements.</p><div className="mx-auto mt-10 flex max-w-sm items-center gap-3 rounded-full border border-white/10 bg-white/[.06] px-5 py-3 text-left backdrop-blur-md"><span className="relative flex h-3 w-3"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5eead4] opacity-75"></span><span className="relative inline-flex h-3 w-3 rounded-full bg-[#5eead4]"></span></span><span className="text-sm font-semibold text-blue-50">Preparing a smoother experience for you</span></div><div className="mt-12 flex justify-center gap-2"><span className="h-2 w-2 rounded-full bg-[#ffc129] animate-bounce"></span><span className="h-2 w-2 rounded-full bg-[#8db1ff] animate-bounce [animation-delay:150ms]"></span><span className="h-2 w-2 rounded-full bg-[#5eead4] animate-bounce [animation-delay:300ms]"></span></div></div></div></div>`}
             <${SeasonalExperience} />
             <${BrandAnnouncement} />
