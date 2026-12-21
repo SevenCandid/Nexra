@@ -63,4 +63,3 @@ root.render(html`
 setTimeout(() => {
     hideSplashScreen();
 }, 1000);
-setTimeout(showInstallPrompt, 20000);
