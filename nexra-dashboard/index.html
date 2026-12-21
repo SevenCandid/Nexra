@@ -42,6 +42,8 @@
 
     <!-- Fonts (System Fallback) -->
     <style>
+        .coforme-maintenance-particle { animation: coformeParticleDrift 1.7s cubic-bezier(.22,.61,.36,1) forwards; opacity: 0; }
+        @keyframes coformeParticleDrift { 0% { opacity: 0; transform: translate(0, 0) scale(.35); } 18% { opacity: 1; } 72% { opacity: .8; } 100% { opacity: 0; transform: translate(var(--particle-dx), var(--particle-dy)) scale(.1); } }
         @font-face {
             font-family: 'Inter';
             src: local('Inter'), local('Segoe UI'), local('Roboto'), local('Helvetica Neue'), Arial, sans-serif;
