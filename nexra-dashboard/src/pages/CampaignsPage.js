@@ -7,6 +7,7 @@ import { useToast } from '../contexts/ToastContext.js';
 import apiClient from '../api/client.js';
 import { ConfirmModal } from '../components/ui/ConfirmModal.js';
 import { BroadcastCheckoutModal } from '../components/BroadcastCheckoutModal.js';
+import { RecipientsDrawer } from '../components/RecipientsDrawer.js';
 
 export const CampaignsPage = () => {
     const { showToast } = useToast();
@@ -15,6 +16,7 @@ export const CampaignsPage = () => {
     const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
     const [isDeleting, setIsDeleting] = useState(false);
     const [checkoutCampaign, setCheckoutCampaign] = useState(null);
+    const [recipientsCampaign, setRecipientsCampaign] = useState(null);
 
     useEffect(() => {
         fetchCampaigns();
@@ -152,6 +154,13 @@ export const CampaignsPage = () => {
                             <div className="flex items-center justify-between text-sm">
                                 <span className="text-gray-500">${new Date(campaign.created_at).toLocaleDateString()}</span>
                                 <div className="flex gap-3 items-center">
+                                    <button
+                                        onClick=${() => setRecipientsCampaign(campaign)}
+                                        className="text-slate-500 hover:text-primary-600"
+                                        title="View Recipients"
+                                    >
+                                        <${Icon} name="users" size=${14} />
+                                    </button>
                                     ${['draft', 'scheduled'].includes(campaign.status) && html`
                                         <${Button} 
                                             size="sm"
@@ -213,6 +222,11 @@ export const CampaignsPage = () => {
             onClose=${() => setCheckoutCampaign(null)}
             campaign=${checkoutCampaign}
             onConfirm=${confirmBroadcast}
+        />
+
+        <${RecipientsDrawer}
+            campaign=${recipientsCampaign}
+            onClose=${() => setRecipientsCampaign(null)}
         />
     `;
 };

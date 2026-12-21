@@ -634,6 +634,49 @@ async def get_campaign_recipients(
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
 
+    # Repair legacy duplicated campaigns that have a recipient count/contact
+    # metadata but were created before duplicate SMS rows were persisted.
+    existing_count = await db.scalar(
+        select(func.count(SMSMessage.id)).where(
+            SMSMessage.campaign_id == campaign_id,
+            SMSMessage.organization_id == current_user.organization_id,
+        )
+    )
+    if not existing_count:
+        recipient_numbers = []
+        source_id = (campaign.meta_data or {}).get("duplicated_from")
+        if source_id:
+            source_rows = await db.execute(
+                select(SMSMessage.recipient).where(
+                    SMSMessage.campaign_id == source_id,
+                    SMSMessage.organization_id == current_user.organization_id,
+                )
+            )
+            recipient_numbers.extend(row[0] for row in source_rows.all() if row[0])
+        if campaign.contact_ids:
+            contact_rows = await db.execute(
+                select(Contact.phone_number).where(
+                    Contact.id.in_(campaign.contact_ids),
+                    Contact.organization_id == current_user.organization_id,
+                )
+            )
+            recipient_numbers.extend(row[0] for row in contact_rows.all() if row[0])
+        recipient_numbers = list(dict.fromkeys(recipient_numbers))
+        for recipient in recipient_numbers:
+            db.add(SMSMessage(
+                sender=campaign.sender,
+                recipient=recipient,
+                content=campaign.template,
+                status=MessageStatus.PENDING.value,
+                provider_name="Arkesel",
+                user_id=current_user.id,
+                organization_id=current_user.organization_id,
+                campaign_id=campaign.id,
+            ))
+        if recipient_numbers:
+            campaign.total_recipients = len(recipient_numbers)
+            await db.commit()
+
     count_stmt = select(func.count(SMSMessage.id)).where(
         SMSMessage.campaign_id == campaign_id,
         SMSMessage.organization_id == current_user.organization_id
