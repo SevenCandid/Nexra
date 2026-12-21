@@ -3,14 +3,6 @@
   command = "sh build.sh"
   publish = "dist"
 
-# Dashboard SPA redirect — hash-based routing.
-# Netlify tries real files first; this only fires for non-existent paths.
-# This must NOT catch .js / .css / asset requests, which Netlify serves natively.
-[[redirects]]
-  from = "/app/*"
-  to = "/app/index.html"
-  status = 200
-
 # Admin SPA redirects
 [[redirects]]
   from = "/admin"
