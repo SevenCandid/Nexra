@@ -36,6 +36,34 @@ async def duplicate_campaign(campaign_id: int, db: AsyncSession = Depends(get_db
     if not source:
         raise HTTPException(status_code=404, detail="Campaign not found")
     resolved_contact_ids = list(source.contact_ids or [])
+    if source.group_ids:
+        group_result = await db.execute(
+            select(contact_group_association.c.contact_id)
+            .join(ContactGroup, ContactGroup.id == contact_group_association.c.group_id)
+            .where(
+                ContactGroup.id.in_(source.group_ids),
+                ContactGroup.organization_id == current_user.organization_id,
+            )
+        )
+        resolved_contact_ids.extend(row[0] for row in group_result.all())
+    if not resolved_contact_ids:
+        message_recipients = await db.execute(
+            select(SMSMessage.recipient)
+            .where(
+                SMSMessage.campaign_id == source.id,
+                SMSMessage.organization_id == current_user.organization_id,
+            )
+        )
+        phones = {row[0] for row in message_recipients.all() if row[0]}
+        if phones:
+            contact_result = await db.execute(
+                select(Contact.id).where(
+                    Contact.organization_id == current_user.organization_id,
+                    Contact.phone_number.in_(phones),
+                )
+            )
+            resolved_contact_ids.extend(row[0] for row in contact_result.all())
+    resolved_contact_ids = list(dict.fromkeys(resolved_contact_ids))
     copy = Campaign(name=f"{source.name} (Copy)", sender=source.sender, template=source.template, status=CampaignStatus.DRAFT.value, scheduled_at=None, total_recipients=len(resolved_contact_ids), user_id=current_user.id, organization_id=current_user.organization_id, contact_ids=resolved_contact_ids, group_ids=source.group_ids, meta_data={**(source.meta_data or {}), "duplicated_from": source.id})
     db.add(copy)
     await db.commit(); await db.refresh(copy)
