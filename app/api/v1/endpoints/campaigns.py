@@ -66,6 +66,36 @@ async def duplicate_campaign(campaign_id: int, db: AsyncSession = Depends(get_db
     resolved_contact_ids = list(dict.fromkeys(resolved_contact_ids))
     copy = Campaign(name=f"{source.name} (Copy)", sender=source.sender, template=source.template, status=CampaignStatus.DRAFT.value, scheduled_at=None, total_recipients=len(resolved_contact_ids), user_id=current_user.id, organization_id=current_user.organization_id, contact_ids=resolved_contact_ids, group_ids=source.group_ids, meta_data={**(source.meta_data or {}), "duplicated_from": source.id})
     db.add(copy)
+    await db.flush()
+
+    source_messages = await db.execute(
+        select(SMSMessage).where(
+            SMSMessage.campaign_id == source.id,
+            SMSMessage.organization_id == current_user.organization_id,
+        ).order_by(SMSMessage.id.asc())
+    )
+    recipient_rows = source_messages.scalars().all()
+    unique_recipients = list(dict.fromkeys(message.recipient for message in recipient_rows if message.recipient))
+    if not unique_recipients and resolved_contact_ids:
+        contact_result = await db.execute(
+            select(Contact.phone_number).where(
+                Contact.id.in_(resolved_contact_ids),
+                Contact.organization_id == current_user.organization_id,
+            )
+        )
+        unique_recipients = list(dict.fromkeys(row[0] for row in contact_result.all() if row[0]))
+    for recipient in unique_recipients:
+        db.add(SMSMessage(
+            sender=source.sender,
+            recipient=recipient,
+            content=source.template,
+            status=MessageStatus.PENDING.value,
+            provider_name="Arkesel",
+            user_id=current_user.id,
+            organization_id=current_user.organization_id,
+            campaign_id=copy.id,
+        ))
+    copy.total_recipients = len(unique_recipients)
     await db.commit(); await db.refresh(copy)
     return copy
 
@@ -377,6 +407,56 @@ async def broadcast_campaign(
     
     if campaign.status in [CampaignStatus.SENDING, CampaignStatus.COMPLETED]:
         raise HTTPException(status_code=400, detail=f"Campaign is already {campaign.status}")
+
+    # A duplicated campaign from an older release may have contact metadata but
+    # no SMSMessage rows. Rebuild those rows before the worker is started.
+    message_count_result = await db.execute(
+        select(func.count(SMSMessage.id)).where(SMSMessage.campaign_id == campaign_id)
+    )
+    message_count = int(message_count_result.scalar() or 0)
+    if message_count == 0:
+        recipient_numbers = []
+        contact_ids = list(campaign.contact_ids or [])
+        source_id = (campaign.meta_data or {}).get("duplicated_from")
+
+        if source_id:
+            source_messages = await db.execute(
+                select(SMSMessage.recipient).where(
+                    SMSMessage.campaign_id == source_id,
+                    SMSMessage.organization_id == current_user.organization_id,
+                )
+            )
+            recipient_numbers.extend(row[0] for row in source_messages.all() if row[0])
+
+        if contact_ids:
+            contacts = await db.execute(
+                select(Contact.phone_number).where(
+                    Contact.id.in_(contact_ids),
+                    Contact.organization_id == current_user.organization_id,
+                )
+            )
+            recipient_numbers.extend(row[0] for row in contacts.all() if row[0])
+
+        recipient_numbers = list(dict.fromkeys(recipient_numbers))
+        if not recipient_numbers:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This campaign has no recipients. Select at least one contact before sending.",
+            )
+
+        for recipient in recipient_numbers:
+            db.add(SMSMessage(
+                sender=campaign.sender,
+                recipient=recipient,
+                content=campaign.template,
+                status=MessageStatus.PENDING.value,
+                provider_name="Arkesel",
+                user_id=current_user.id,
+                organization_id=current_user.organization_id,
+                campaign_id=campaign.id,
+            ))
+        campaign.total_recipients = len(recipient_numbers)
+        await db.flush()
 
     # 2. Check Gateway Availability (Pre-flight)
     # For now, we check the default route for a sample or just general readiness
