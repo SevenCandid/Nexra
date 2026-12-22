@@ -15,9 +15,11 @@ import httpx
 import urllib.parse
 from app.core.config import settings
 from app.services.billing_service import BillingService
+from app.services.email_service import send_email
 import logging
 import traceback
 import uuid
+from datetime import timedelta
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -81,6 +83,40 @@ async def sync_user_to_admin_contacts(db: AsyncSession, user: User):
             contact.groups.append(client_group)
 
 router = APIRouter()
+
+@router.post("/password-reset-request")
+@limiter.limit("3/minute")
+async def password_reset_request(request: Request, payload: dict, db: AsyncSession = Depends(get_db)):
+    email = str(payload.get("email") or "").lower().strip()
+    if not email:
+        raise HTTPException(status_code=400, detail="Email address is required")
+    user = (await db.execute(select(User).where(func.lower(User.email) == email))).scalar_one_or_none()
+    # Do not reveal whether an account exists.
+    if user:
+        token = security.create_access_token(user.id, expires_delta=timedelta(minutes=30))
+        base_url = settings.FRONTEND_URL or "https://coforme.netlify.app"
+        reset_url = f"{base_url}/#/login?reset_token={urllib.parse.quote(token)}"
+        await send_email(
+            email,
+            "Reset your COFORME password",
+            f"<p>We received a password reset request for your COFORME account.</p><p><a href=\"{reset_url}\">Reset your password</a></p><p>This link expires in 30 minutes.</p>",
+            f"Reset your COFORME password: {reset_url}\nThis link expires in 30 minutes.",
+        )
+    return {"message": "If an account exists for that email, reset instructions have been sent."}
+
+@router.post("/password-reset")
+async def password_reset(payload: dict, db: AsyncSession = Depends(get_db)):
+    token = str(payload.get("token") or "")
+    password = str(payload.get("password") or "")
+    claims = security.verify_token(token)
+    if not claims or claims.get("type") != "access" or not password or len(password) < 8:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset link, or password is too short")
+    user = (await db.execute(select(User).where(User.id == int(claims.get("sub"))))).scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset link")
+    user.hashed_password = security.get_password_hash(password)
+    await db.commit()
+    return {"message": "Password reset successfully"}
 
 @router.post("/login", response_model=Token)
 @limiter.limit("5/minute")

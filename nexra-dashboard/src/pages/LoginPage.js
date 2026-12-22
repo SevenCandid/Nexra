@@ -13,6 +13,12 @@ export const LoginPage = () => {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
+    const [forgotOpen, setForgotOpen] = useState(false);
+    const [forgotEmail, setForgotEmail] = useState('');
+    const [resetToken, setResetToken] = useState('');
+    const [resetPassword, setResetPassword] = useState('');
+    const [resetConfirm, setResetConfirm] = useState('');
+    const [resetMessage, setResetMessage] = useState('');
 
     useEffect(() => {
         const handleResize = () => { if (window.innerWidth >= 1024) setView('form'); };
@@ -38,10 +44,39 @@ export const LoginPage = () => {
             }
         };
 
+        const token = getParam('reset_token');
+        if (token) {
+            setResetToken(token);
+            setForgotOpen(true);
+        }
+
         processToken();
 
         return () => window.removeEventListener('resize', handleResize);
     }, []);
+
+    const requestReset = async (e) => {
+        e.preventDefault();
+        setResetMessage('');
+        try {
+            const response = await apiClient.post('/auth/password-reset-request', { email: forgotEmail });
+            setResetMessage(response.data.message);
+        } catch (err) {
+            setResetMessage(err.response?.data?.detail || 'Unable to request a password reset.');
+        }
+    };
+
+    const submitReset = async (e) => {
+        e.preventDefault();
+        if (resetPassword !== resetConfirm) return setResetMessage('Passwords do not match.');
+        try {
+            const response = await apiClient.post('/auth/password-reset', { token: resetToken, password: resetPassword });
+            setResetMessage(response.data.message + ' You can now sign in.');
+            setResetToken('');
+        } catch (err) {
+            setResetMessage(err.response?.data?.detail || 'Unable to reset password.');
+        }
+    };
 
     const handleGoogleLogin = async () => {
         setGoogleLoading(true);
@@ -103,7 +138,7 @@ export const LoginPage = () => {
                     <div className="space-y-1">
                         <div className="flex justify-between items-center ml-1">
                             <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">Password</label>
-                            <a href="#" className="text-[10px] font-medium text-primary-600 dark:text-primary-400 hover:underline">Forgot password?</a>
+                            <button type="button" onClick=${() => { setForgotOpen(true); setResetMessage(''); }} className="text-[10px] font-medium text-primary-600 dark:text-primary-400 hover:underline">Forgot password?</button>
                         </div>
                         <div className="relative flex items-center group">
                             <${Icon} name="lock" size=${18} className="absolute left-3 text-gray-400 group-focus-within:text-primary-500 transition-colors" />
@@ -152,6 +187,25 @@ export const LoginPage = () => {
             <p className="text-center text-xs text-gray-600 dark:text-gray-400">
                 Don't have an account? <a href="#/register" className="font-bold text-gray-900 dark:text-white hover:underline underline-offset-2">Sign up</a>
             </p>
+
+            ${forgotOpen && html`
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-gray-900 p-6 shadow-2xl">
+                        <div className="flex items-center justify-between mb-2">
+                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">${resetToken ? 'Choose a new password' : 'Reset your password'}</h3>
+                            <button type="button" onClick=${() => setForgotOpen(false)} className="text-gray-400 hover:text-gray-700 dark:hover:text-white">×</button>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">${resetToken ? 'Use at least 8 characters.' : 'Enter your account email and we will send you a secure reset link.'}</p>
+                        <form onSubmit=${resetToken ? submitReset : requestReset} className="space-y-3">
+                            ${!resetToken && html`<input type="email" required value=${forgotEmail} onChange=${e => setForgotEmail(e.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-3 text-sm text-gray-900 dark:text-white" />`}
+                            ${resetToken && html`<input type="password" required minLength="8" value=${resetPassword} onChange=${e => setResetPassword(e.target.value)} placeholder="New password" className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-3 text-sm text-gray-900 dark:text-white" />`}
+                            ${resetToken && html`<input type="password" required minLength="8" value=${resetConfirm} onChange=${e => setResetConfirm(e.target.value)} placeholder="Confirm new password" className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-3 text-sm text-gray-900 dark:text-white" />`}
+                            ${resetMessage && html`<p className="text-xs text-primary-600 dark:text-primary-400">${resetMessage}</p>`}
+                            <button type="submit" className="w-full rounded-xl bg-gray-900 dark:bg-white px-4 py-3 text-sm font-semibold text-white dark:text-gray-900">${resetToken ? 'Save new password' : 'Send reset link'}</button>
+                        </form>
+                    </div>
+                </div>
+            `}
         </${AuthLayout}>
     `;
 };
